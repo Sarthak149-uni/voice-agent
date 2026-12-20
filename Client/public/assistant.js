@@ -3,8 +3,8 @@
     // ── Resolve base URLs from script tag ──
     const script = document.currentScript;
     const userId = script?.dataset?.userId;
-    const BASE_URL = new URL(script.src).origin;
-    const API_URL = script?.dataset?.apiUrl || BASE_URL.replace(/:\d+$/, ':8000');
+    const BASE_URL = script?.src ? new URL(script.src, window.location.href).origin : window.location.origin;
+    const API_URL = (script?.dataset?.apiUrl || (window.location.hostname === "localhost" ? "http://localhost:8000" : BASE_URL)).replace(/\/+$/, "");
 
     const theme = "dark";
     let assistantConfig = null;
@@ -167,15 +167,17 @@
 
         const title = popup.querySelector(".ellira-title");
 
-        title.innerHTML = `Hello! I'm ${assistantConfig.assistantName}`;
+        const safeTheme = ["dark", "light", "glass", "neon"].includes(assistantConfig.theme) ? assistantConfig.theme : "dark";
+        popup.className = `ellira-popup theme-${safeTheme}`;
+        button.className = `ellira-btn theme-${safeTheme}`;
+        title.textContent = `Hello! I'm ${String(assistantConfig.assistantName || "Ellira").slice(0, 50)}`;
 
         const subTitle = popup.querySelector(".ellira-sub");
-        subTitle.innerHTML = `
-    Welcome to
-    ${assistantConfig.businessName}.
-    <br />
-    Ask anything about your website.
-  `;
+        subTitle.replaceChildren(
+            document.createTextNode(`Welcome to ${String(assistantConfig.businessName || "our website").slice(0, 120)}.`),
+            document.createElement("br"),
+            document.createTextNode("Ask anything about this website.")
+        );
 
 
     };
