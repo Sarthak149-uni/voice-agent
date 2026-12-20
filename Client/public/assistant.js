@@ -290,7 +290,6 @@
         return chunks;
     };
 
-    let isSpeaking = false;
     let speakQueue = [];
     let chromeWatchdog = null;
 
@@ -299,7 +298,7 @@
         if (chromeWatchdog) { clearInterval(chromeWatchdog); chromeWatchdog = null; }
 
         if (speakQueue.length === 0) {
-            isSpeaking = false;
+
             status.innerText = "Tap button to Speak";
             wave.style.opacity = "0";
             return;
@@ -358,7 +357,7 @@
         wave.style.opacity = "1";
 
         // Queue sentence chunks
-        isSpeaking = true;
+
         speakQueue = splitIntoChunks(spokenText);
         speakNextChunk();
     };
@@ -384,7 +383,7 @@
             // Stop any ongoing speech before listening
             window.speechSynthesis.cancel();
             if (chromeWatchdog) { clearInterval(chromeWatchdog); chromeWatchdog = null; }
-            isSpeaking = false;
+
             speakQueue = [];
 
             wave.style.opacity = "1";
@@ -397,7 +396,7 @@
 
             try {
                 recognition.start();
-            } catch (error) {
+            } catch {
                 status.innerText = "Microphone is busy. Please try again.";
                 wave.style.opacity = "0";
             }
