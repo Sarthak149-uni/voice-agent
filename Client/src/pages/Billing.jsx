@@ -1,33 +1,16 @@
 import axios from 'axios';
-import React, { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import toast from 'react-hot-toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ServerUrl } from '../App';
 import { load } from '@cashfreepayments/cashfree-js';
 
-function Billing({ user ,setUser}) {
-  const navigate = useNavigate()
-  const [phone, setPhone] = useState(user?.phone || "")
-  const [searchParams] = useSearchParams()
+function Billing({ user, setUser }) {
+  const navigate = useNavigate();
+  const [phone, setPhone] = useState(user?.phone || "");
+  const [searchParams] = useSearchParams();
 
-  useEffect(()=>{
-    if(user && !user.isSetupComplete){
-      toast.error(
-        "Setup your assistant first"
-      );
-      navigate("/builder");
-    }
-  },[])
-
-  // Handle return from Cashfree payment
-  useEffect(() => {
-    const orderId = searchParams.get("order_id");
-    if (orderId) {
-      verifyPayment(orderId);
-    }
-  }, [searchParams]);
-
-  const verifyPayment = async (orderId) => {
+  const verifyPayment = useCallback(async (orderId) => {
     try {
       const res = await axios.post(
         ServerUrl + "/api/billing/verify",
@@ -37,7 +20,6 @@ function Billing({ user ,setUser}) {
       if (res.data.success) {
         toast.success("Payment successful!");
         setUser(res.data.user);
-        // Remove query params from URL
         navigate("/billing", { replace: true });
       }
     } catch (error) {
@@ -46,8 +28,19 @@ function Billing({ user ,setUser}) {
       console.log("Payment verification:", error.response?.status || error.message);
       // Keep the order_id in the URL so the customer can retry verification.
     }
-  };
+  }, [navigate, setUser]);
 
+  useEffect(() => {
+    if (user && !user.isSetupComplete) {
+      toast.error("Set up your assistant first");
+      navigate("/builder");
+    }
+  }, [user?.isSetupComplete, navigate]);
+
+  useEffect(() => {
+    const orderId = searchParams.get("order_id");
+    if (orderId) void verifyPayment(orderId);
+  }, [searchParams, verifyPayment]);
 
   const remainingMessages =
     Math.max(
