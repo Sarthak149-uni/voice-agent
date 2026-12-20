@@ -1,5 +1,5 @@
 import { encrypt } from "../Configs/encryption.js";
-import { db, toSafeUser } from "../Configs/firebase.js";
+import { db, toSafeUser } from "../Configs/supabase.js";
 
 const defaultProfile = (authUser) => ({
   id: authUser.id,
