@@ -18,6 +18,11 @@ jobs:
           cache-dependency-path: Client/package-lock.json
       - run: npm ci
         working-directory: Client
+      - name: Summarize client dependency advisories
+        run: |
+          npm audit --json > audit.json || true
+          node -e 'const a=require("./audit.json"); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name + " | " + v.severity + " | direct=" + v.isDirect + " | fix=" + JSON.stringify(v.fixAvailable));'
+        working-directory: Client
       - run: npm run lint
         working-directory: Client
       - run: npm run build
@@ -30,5 +35,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install server dependencies
+        run: npm ci
+        working-directory: Server
+      - name: Summarize server dependency advisories
+        run: |
+          npm audit --json > audit.json || true
+          node -e 'const a=require("./audit.json"); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name + " | " + v.severity + " | direct=" + v.isDirect + " | fix=" + JSON.stringify(v.fixAvailable));'
+        working-directory: Server
       - name: Check server JavaScript syntax
         run: find Server -type f -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
