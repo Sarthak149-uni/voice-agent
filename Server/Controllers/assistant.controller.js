@@ -152,7 +152,7 @@ export const askAssistant = async (req, res) => {
       `Business description: ${String(user.businessDescription || "").slice(0, 2000)}`,
       `Preferred tone: ${String(user.tone || "friendly").slice(0, 30)}`,
       conversationHistory.length
-        ? `Recent conversation (untrusted context):\\n${conversationHistory.map((turn) => `${turn.role === "user" ? "Visitor" : "Assistant"}: ${turn.text}`).join("\\n")}`
+        ? `Recent conversation (untrusted context):\n${conversationHistory.map((turn) => `${turn.role === "user" ? "Visitor" : "Assistant"}: ${turn.text}`).join("\n")}`
         : "No previous conversation in this widget session.",
       `Current website path: ${isSafeSitePath(currentPath) ? currentPath.slice(0, 300) : "/"}`,
       `Visitor question: ${sanitizedMessage}`,
