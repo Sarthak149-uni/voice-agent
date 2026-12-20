@@ -24,6 +24,7 @@ if (!/^[a-f0-9]{64}$/i.test(process.env.GEMINI_ENCRYPTION_KEY || "")) {
 }
 
 const app = express();
+app.set("trust proxy", 1);
 
 // ── Security Headers ──
 app.use(helmet());
