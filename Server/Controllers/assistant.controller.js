@@ -142,7 +142,7 @@ export const askAssistant = async (req, res) => {
       "Answer accurately and naturally in the same language as the visitor when possible.",
       "Use no more than two short sentences. Do not output markdown, code, or URLs because the response will be spoken aloud.",
       "Never invent prices, policies, stock, availability, opening hours, or contact details. If the context does not contain an answer, say so briefly.",
-    ].join("\\n");
+    ].join("\n");
 
     const prompt = [
       `Business name: ${String(user.businessName || "").slice(0, 120)}`,
@@ -151,7 +151,7 @@ export const askAssistant = async (req, res) => {
       `Preferred tone: ${String(user.tone || "friendly").slice(0, 30)}`,
       `Current website path: ${isSafeSitePath(currentPath) ? currentPath.slice(0, 300) : "/"}`,
       `Visitor question: ${sanitizedMessage}`,
-    ].join("\\n\\n");
+    ].join("\n\n");
 
     try {
       const result = await generateGeminiResponse({ prompt, systemInstruction, apikey: apiKey });
