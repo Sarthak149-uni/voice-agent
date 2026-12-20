@@ -36,7 +36,7 @@ function Billing({ user, setUser }) {
       toast.error("Set up your assistant first");
       navigate("/builder");
     }
-  }, [user?.isSetupComplete, navigate]);
+  }, [user, navigate]);
 
   useEffect(() => {
     const orderId = searchParams.get("order_id");
