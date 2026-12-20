@@ -11,7 +11,7 @@ function Navbar({user , setUser}) {
 
   const handleLogout = async () => {
     try {
-      await axios.get(ServerUrl + "/api/auth/logout" , {withCredentials:true})
+      await axios.post(ServerUrl + "/api/auth/logout" , {} , {withCredentials:true})
       setUser(null)
       toast.success("Logout Successfully")
       navigate("/login")
