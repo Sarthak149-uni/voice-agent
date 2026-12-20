@@ -1,5 +1,5 @@
 import axios from 'axios';
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import toast from 'react-hot-toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ServerUrl } from '../App';
@@ -7,6 +7,7 @@ import { load } from '@cashfreepayments/cashfree-js';
 
 function Billing({ user ,setUser}) {
   const navigate = useNavigate()
+  const [phone, setPhone] = useState(user?.phone || "")
   const [searchParams] = useSearchParams()
 
   useEffect(()=>{
@@ -72,8 +73,12 @@ function Billing({ user ,setUser}) {
 
       const handlePay = async () => {
         try {
+          if (!/^[0-9]{10}$/.test(phone.replace(/[^0-9]/g, ""))) {
+            toast.error("Enter a valid 10-digit mobile number first");
+            return;
+          }
           // 1. Create order on backend
-          const res = await axios.post(ServerUrl + "/api/billing/order" , {plan: "pro"} , {withCredentials:true})
+          const res = await axios.post(ServerUrl + "/api/billing/order" , {plan: "pro", phone} , {withCredentials:true})
 
           const { paymentSessionId } = res.data;
 
@@ -192,6 +197,20 @@ function Billing({ user ,setUser}) {
             </ul>
 
 
+            <div className="mt-6">
+              <label htmlFor="billing-phone" className="block text-sm font-medium mb-2 text-white">Mobile number for payment</label>
+              <input
+                id="billing-phone"
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel"
+                maxLength={10}
+                value={phone}
+                onChange={(event) => setPhone(event.target.value.replace(/[^0-9]/g, "").slice(0, 10))}
+                placeholder="10-digit mobile number"
+                className="w-full rounded-xl border border-white/30 bg-white/95 px-4 py-3 text-gray-900 outline-none focus:ring-2 focus:ring-white"
+              />
+            </div>
             <button
             onClick={handlePay}
 
