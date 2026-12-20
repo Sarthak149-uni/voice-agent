@@ -1,41 +1,45 @@
 import { genToken } from "../Configs/token.js";
-import { db, docToUserSafe } from "../Configs/firebase.js";
+import { db, firebaseAuth, docToUserSafe } from "../Configs/firebase.js";
 
 const isProduction = () => process.env.NODE_ENV === "production";
 
 export const googleAuth = async (req, res) => {
   try {
-    const { name, email } = req.body;
-
-    if (!name || !email) {
-      return res
-        .status(400)
-        .json({ message: "Name and Email are required" });
+    const { idToken } = req.body || {};
+    if (typeof idToken !== "string" || idToken.length < 20) {
+      return res.status(400).json({ message: "A valid Firebase ID token is required" });
     }
 
-    // Basic email validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return res.status(400).json({ message: "Invalid email format" });
+    // Never trust a client-supplied name/email as proof of identity.
+    const decoded = await firebaseAuth.verifyIdToken(idToken, true);
+    const email = typeof decoded.email === "string" ? decoded.email.toLowerCase() : "";
+    if (!decoded.uid || !email || decoded.email_verified !== true) {
+      return res.status(401).json({ message: "Google account verification failed" });
     }
 
-    // Check if user exists
-    const snapshot = await db
-      .collection("users")
-      .where("email", "==", email)
-      .limit(1)
-      .get();
+    const name = (decoded.name || email.split("@")[0]).trim().slice(0, 100);
+    let snapshot = await db.collection("users")
+      .where("firebaseUid", "==", decoded.uid).limit(1).get();
+
+    // Link existing records by verified email to preserve existing user data.
+    if (snapshot.empty) {
+      snapshot = await db.collection("users")
+        .where("email", "==", email).limit(1).get();
+    }
 
     let userId;
-    let userData;
-
     if (!snapshot.empty) {
-      const doc = snapshot.docs[0];
-      userId = doc.id;
-      userData = { id: doc.id, ...doc.data() };
+      const existing = snapshot.docs[0];
+      userId = existing.id;
+      await existing.ref.set({
+        firebaseUid: decoded.uid,
+        email,
+        name,
+        updatedAt: new Date().toISOString(),
+      }, { merge: true });
     } else {
-      // Create new user with defaults
       const newUser = {
+        firebaseUid: decoded.uid,
         name,
         email,
         assistantName: "Ellira",
@@ -48,7 +52,7 @@ export const googleAuth = async (req, res) => {
         pages: [],
         enableNavigation: true,
         geminiApiKey: "",
-        geminiStatus: "active",
+        geminiStatus: "not_configured",
         totalMessages: 0,
         plan: "free",
         requestLimit: 200,
@@ -57,42 +61,34 @@ export const googleAuth = async (req, res) => {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
-
       const docRef = await db.collection("users").add(newUser);
       userId = docRef.id;
-      userData = { id: docRef.id, ...newUser };
     }
 
     const token = await genToken(userId);
+    const userDoc = await db.collection("users").doc(userId).get();
 
     res.cookie("token", token, {
       httpOnly: true,
       secure: isProduction(),
       sameSite: isProduction() ? "none" : "lax",
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+      path: "/",
     });
 
-    // Remove geminiApiKey from response
-    const { geminiApiKey, ...safeUser } = userData;
-    return res.status(200).json(safeUser);
+    return res.status(200).json(docToUserSafe(userDoc));
   } catch (error) {
     console.error("Google auth error:", error.message);
-    return res
-      .status(500)
-      .json({ message: "Authentication failed. Please try again." });
+    return res.status(401).json({ message: "Authentication failed. Please sign in again." });
   }
 };
 
 export const logOut = async (req, res) => {
-  try {
-    res.clearCookie("token", {
-      httpOnly: true,
-      secure: isProduction(),
-      sameSite: isProduction() ? "none" : "lax",
-    });
-    return res.status(200).json({ message: "Logged out successfully" });
-  } catch (error) {
-    console.error("Logout error:", error.message);
-    return res.status(500).json({ message: "Logout failed" });
-  }
+  res.clearCookie("token", {
+    httpOnly: true,
+    secure: isProduction(),
+    sameSite: isProduction() ? "none" : "lax",
+    path: "/",
+  });
+  return res.status(200).json({ message: "Logged out successfully" });
 };
