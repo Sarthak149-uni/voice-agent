@@ -33,12 +33,14 @@ export const docToUser = (doc) => {
 
 export const docToUserSafe = (doc) => {
   const user = docToUser(doc);
-  if (user) delete user.geminiApiKey;
-  return user;
+  if (!user) return null;
+  const geminiConfigured = Boolean(user.geminiApiKey);
+  delete user.geminiApiKey;
+  return { ...user, geminiConfigured };
 };
 
 export const toSafeUser = (user) => {
   if (!user) return null;
   const { geminiApiKey, ...safe } = user;
-  return safe;
+  return { ...safe, geminiConfigured: Boolean(geminiApiKey) };
 };
