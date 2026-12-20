@@ -36,6 +36,8 @@ function Builder({user , setUser}) {
 
   const [pages, setPages] = useState(user?.pages || []);
   const [allowedDomainsText, setAllowedDomainsText] = useState((user?.allowedDomains || []).join(", "));
+  const [enableVoice, setEnableVoice] = useState(user?.enableVoice !== false);
+  const [enableNavigation, setEnableNavigation] = useState(user?.enableNavigation !== false);
   const hasSavedGeminiApiKey = Boolean(user?.geminiConfigured);
 
   const [pageName, setPageName] = useState("");
@@ -85,6 +87,8 @@ function Builder({user , setUser}) {
         geminiApiKey: geminiApiKey.trim(),
         pages,
         allowedDomains: allowedDomainsText.split(",").map((domain) => domain.trim()).filter(Boolean),
+        enableVoice,
+        enableNavigation,
       }
 
       const res = await axios.post(ServerUrl + "/api/user/save-assistant" , data , {withCredentials:true})
@@ -282,6 +286,16 @@ function Builder({user , setUser}) {
               className="w-full border border-gray-200 rounded-2xl px-4 py-3"
             />
             <p className="text-xs text-gray-400 mt-2">Up to 20 hostnames. Add each subdomain separately if you use it.</p>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <label className="flex items-center gap-3 text-sm text-gray-700">
+                <input type="checkbox" checked={enableVoice} onChange={(event) => setEnableVoice(event.target.checked)} className="h-4 w-4 accent-violet-600" />
+                Enable voice conversations
+              </label>
+              <label className="flex items-center gap-3 text-sm text-gray-700">
+                <input type="checkbox" checked={enableNavigation} onChange={(event) => setEnableNavigation(event.target.checked)} className="h-4 w-4 accent-violet-600" />
+                Enable website page navigation
+              </label>
+            </div>
           </div>
 
           <div className='bg-white rounded-3xl border border-gray-100 shadow-sm p-6'>
