@@ -161,10 +161,6 @@
     const applyConfig = () => {
         if (!assistantConfig) return;
 
-        popup.className = `ellira-popup theme-${assistantConfig.theme}`;
-
-        button.className = `ellira-btn theme-${assistantConfig.theme}`;
-
         const title = popup.querySelector(".ellira-title");
 
         const safeTheme = ["dark", "light", "glass", "neon"].includes(assistantConfig.theme) ? assistantConfig.theme : "dark";
