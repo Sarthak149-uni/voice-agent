@@ -1,82 +1,53 @@
-const Gemini_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent"
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 
+export const generateGeminiResponse = async ({ prompt, apikey }) => {
+  if (!apikey) {
+    throw new Error("Gemini API key missing");
+  }
 
-export const generateGeminiResponse = async ({
-    prompt,
-    apikey,
-}) => {
-    try {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 25000);
 
-        if (!apikey) {
-            throw new Error("Gemini API key missing")
-        }
-
-        const response = await fetch(`${Gemini_URL}?key=${apikey}`, {
-            method: "POST",
-            headers: {
-                "Content-Type":
-                    "application/json",
-            },
-            body: JSON.stringify({
-                contents: [
-                    {
-                        parts: [
-                            {
-                                text: prompt
-                            }
-                        ]
-                    }
-                ]
-            })
-
-        })
-
-        if (!response.ok) {
-
-        // Invalid API Key
-        if (
-          response.status === 400 ||
-          response.status === 401
-        ) {
-          const err = await response.text();
-          throw Object.assign(new Error(err), { geminiStatus: "invalid" });
-        }
-
-        // Quota Exceeded
-        if (
-          response.status === 429
-        ) {
-          const err = await response.text();
-          throw Object.assign(new Error(err), { geminiStatus: "quota_exceeded" });
-        }
-
-        const err = await response.text();
-        throw new Error(err);
+  try {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apikey,
+        },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.4, maxOutputTokens: 180 },
+        }),
+        signal: controller.signal,
       }
+    );
 
-      const data = await response.json()
-      
-
-      const text = data.candidates?.[0]
-        ?.content?.parts?.[0]
-        ?.text;
-
-       if (!text) {
-
-        throw new Error(
-          "No text returned from Gemini"
-        );
+    if (!response.ok) {
+      const details = await response.text();
+      const error = new Error(`Gemini request failed with status ${response.status}: ${details.slice(0, 500)}`);
+      if (response.status === 400 || response.status === 401 || response.status === 403) {
+        error.geminiStatus = "invalid";
+      } else if (response.status === 429) {
+        error.geminiStatus = "quota_exceeded";
       }
-
-      return { text: text.trim(), geminiStatus: "active" };
-    } catch (error) {
-
-         console.error(
-        "Gemini Fetch Error:",
-        error.message
-      );
-
       throw error;
-
     }
-}
+
+    const data = await response.json();
+    const text = data.candidates?.[0]?.content?.parts
+      ?.map((part) => part.text || "")
+      .join("")
+      .trim();
+
+    if (!text) {
+      throw new Error("Gemini returned an empty response");
+    }
+
+    return { text, geminiStatus: "active" };
+  } finally {
+    clearTimeout(timeout);
+  }
+};
