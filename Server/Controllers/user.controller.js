@@ -11,7 +11,18 @@ export const getCurrentUser = async (req, res) => {
     if (!doc.exists) {
       return res.status(404).json({ message: "User not found" });
     }
-    return res.status(200).json(toSafeUser({ id: doc.id, ...doc.data() }));
+    const currentUser = { id: doc.id, ...doc.data() };
+    if (currentUser.plan === "pro" && currentUser.proExpiresAt &&
+        new Date(currentUser.proExpiresAt).getTime() <= Date.now()) {
+      currentUser.plan = "free";
+      currentUser.proExpiresAt = null;
+      await doc.ref.update({
+        plan: "free",
+        proExpiresAt: null,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+    return res.status(200).json(toSafeUser(currentUser));
   } catch (error) {
     console.error("getCurrentUser error:", error.message);
     return res.status(500).json({ message: "Failed to fetch user data" });
