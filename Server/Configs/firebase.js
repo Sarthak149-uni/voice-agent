@@ -1,38 +1,17 @@
-import admin from "firebase-admin";
+import { createClient } from "@supabase/supabase-js";
 
-// Initialize Firebase Admin SDK
-// In production: set FIREBASE_SERVICE_ACCOUNT_KEY env var (JSON string)
-// In development: place serviceAccountKey.json in Server/ directory
-if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
-  const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY);
-  admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
-} else {
-  // Fallback: use individual env vars
-  admin.initializeApp({
-    credential: admin.credential.cert({
-      projectId: process.env.FIREBASE_PROJECT_ID || "voice-agent-30a0b",
-      clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-      privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n"),
-    }),
-  });
+const supabaseUrl = process.env.SUPABASE_URL;
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (!supabaseUrl || !serviceRoleKey) {
+  throw new Error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required");
 }
 
-export const db = admin.firestore();
+// Server-only client. Never expose the service-role key to the browser.
+export const db = createClient(supabaseUrl, serviceRoleKey, {
+  auth: { autoRefreshToken: false, persistSession: false },
+});
 
-// ── Helper: Convert Firestore doc → plain JS object with id ──
-export const docToUser = (doc) => {
-  if (!doc.exists) return null;
-  return { id: doc.id, ...doc.data() };
-};
-
-// Same but excludes geminiApiKey (for API responses)
-export const docToUserSafe = (doc) => {
-  const user = docToUser(doc);
-  if (user) delete user.geminiApiKey;
-  return user;
-};
-
-// Convert a plain object (already has id) and remove geminiApiKey
 export const toSafeUser = (user) => {
   if (!user) return null;
   const { geminiApiKey, ...safe } = user;
