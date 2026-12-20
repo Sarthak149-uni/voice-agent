@@ -32,10 +32,12 @@ export const generateGeminiResponse = async ({ prompt, systemInstruction, apikey
     if (!response.ok) {
       const details = await response.text();
       const error = new Error(`Gemini request failed with status ${response.status}: ${details.slice(0, 500)}`);
-      if ([400, 401, 403].includes(response.status)) {
+      if ([401, 403].includes(response.status)) {
         error.geminiStatus = "invalid";
       } else if (response.status === 429) {
         error.geminiStatus = "quota_exceeded";
+      } else if (response.status === 400) {
+        error.geminiStatus = "request_error";
       }
       throw error;
     }
