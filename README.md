@@ -88,7 +88,6 @@ Create `Client/.env` with:
 - `VITE_SERVER_URL` — deployed Render API origin in production; use `http://localhost:8000` locally
 - `VITE_CLIENT_URL` — dashboard origin, for example `http://localhost:5173`
 - `VITE_FIREBASE_API_KEY` — Firebase web API key (public client configuration)
-- `VITE_CASHFREE_ENVIRONMENT` — `sandbox` or `production`
 
 Only public Firebase web configuration belongs in Vite variables. Never put Firebase Admin credentials, JWT secrets, Gemini API keys, Cashfree secrets, or the encryption key in a `VITE_` variable.
 
