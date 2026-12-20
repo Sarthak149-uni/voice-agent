@@ -1,11 +1,15 @@
 import crypto from "node:crypto";
-import { getCashfreeClient } from "../Configs/cashfree.js";
+import { getCashfreeClient, getCashfreeEnvironment } from "../Configs/cashfree.js";
 import { db, toSafeUser } from "../Configs/firebase.js";
 
 const PRO_AMOUNT = 699;
 const PRO_DURATION_DAYS = 90;
 
-const cashfreeConfigured = () => Boolean(process.env.CASHFREE_APP_ID && process.env.CASHFREE_SECRET_KEY);
+const cashfreeConfigured = () => Boolean(
+  process.env.CASHFREE_APP_ID &&
+  process.env.CASHFREE_SECRET_KEY &&
+  ["SANDBOX", "PRODUCTION"].includes((process.env.CASHFREE_ENVIRONMENT || "SANDBOX").toUpperCase())
+);
 
 const getClientOrigin = () => {
   const origin = process.env.CLIENT_URL || process.env.ALLOWED_ORIGINS?.split(",")[0];
@@ -84,7 +88,7 @@ export const createOrder = async (req, res) => {
       success: true,
       paymentSessionId,
       orderId,
-      environment: process.env.CASHFREE_ENVIRONMENT === "PRODUCTION" ? "production" : "sandbox",
+      environment: getCashfreeEnvironment().toLowerCase(),
     });
   } catch (error) {
     console.error("Cashfree order creation failed:", error.response?.data || error.message);
@@ -118,6 +122,10 @@ export const verifyBilling = async (req, res) => {
     if (billing.status === "paid") {
       const currentUser = await userRef.get();
       return res.json({ success: true, message: "Payment already verified.", user: toSafeUser({ id: currentUser.id, ...currentUser.data() }) });
+    }
+
+    if (billing.status !== "created") {
+      return res.status(409).json({ success: false, message: "This payment order is not available for verification." });
     }
 
     const cashfree = getCashfreeClient();
