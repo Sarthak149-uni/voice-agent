@@ -10,6 +10,7 @@
 
     const theme = "dark";
     let assistantConfig = null;
+    let conversationHistory = [];
 
 
     // ── Load CSS ──
@@ -446,7 +447,8 @@
                         body: JSON.stringify({
                             message: text,
                             userId,
-                            currentPath: window.location.pathname
+                            currentPath: window.location.pathname,
+                            history: conversationHistory
                         })
                     });
 
@@ -466,7 +468,13 @@
                                 speak("That navigation destination is not allowed.");
                             }
                         } else {
-                            speak(data.aiResponse || data.response || "I could not generate a response.");
+                            const answer = data.aiResponse || data.response || "I could not generate a response.";
+                            conversationHistory.push(
+                                { role: "user", text },
+                                { role: "assistant", text: answer }
+                            );
+                            conversationHistory = conversationHistory.slice(-8);
+                            speak(answer);
                         }
 
                     } else {
