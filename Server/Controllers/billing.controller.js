@@ -59,6 +59,8 @@ export const createOrder = async (req, res) => {
       order_meta: { return_url: clientOrigin + "/billing?order_id={order_id}" },
     };
 
+    await userRef.update({ phone: normalizedPhone, updatedAt: new Date().toISOString() });
+
     const billingRef = db.collection("billings").doc(orderId);
     const now = new Date().toISOString();
     await billingRef.create({
@@ -82,7 +84,6 @@ export const createOrder = async (req, res) => {
     }
 
     await billingRef.update({ status: "created", updatedAt: new Date().toISOString() });
-    await userRef.update({ phone: normalizedPhone, updatedAt: new Date().toISOString() });
 
     return res.status(201).json({
       success: true,
