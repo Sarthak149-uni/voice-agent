@@ -9,7 +9,7 @@ ElliraAI is a full-stack assistant platform. A site owner signs in, configures a
 ## Product flow
 
 1. The owner signs in with Google through Firebase Authentication.
-2. The dashboard saves the assistant name, business context, response tone, visual theme, Gemini API key, and optional site navigation pages.
+2. The dashboard saves the assistant name, business context, response tone, visual theme, Gemini API key, optional allowed website hostnames, and site navigation pages.
 3. The backend encrypts the user's Gemini API key before saving it to Firestore.
 4. The owner copies the generated embed snippet into their website.
 5. The widget loads public assistant configuration, captures visitor speech with the browser Speech Recognition API, calls the ElliraAI API, and reads the response with Speech Synthesis.
@@ -85,7 +85,7 @@ Cashfree variables are required only when enabling Pro checkout:
 
 Create `Client/.env` with:
 
-- `VITE_SERVER_URL` — API origin, for example `http://localhost:8000`
+- `VITE_SERVER_URL` — deployed Render API origin in production; use `http://localhost:8000` locally
 - `VITE_CLIENT_URL` — dashboard origin, for example `http://localhost:5173`
 - `VITE_FIREBASE_API_KEY` — Firebase web API key (public client configuration)
 - `VITE_CASHFREE_ENVIRONMENT` — `sandbox` or `production`
@@ -135,6 +135,7 @@ Browser speech recognition and synthesis depend on browser support, microphone p
 - Gemini API keys are encrypted with AES-256-GCM and are never returned by user APIs.
 - Public widget configuration returns only the fields needed to render the widget.
 - Assistant messages and page navigation inputs are validated; navigation is restricted to site-relative paths.
+- Owners can configure an exact hostname allowlist for the public widget API. Add every hostname/subdomain that embeds the widget; leaving the list empty preserves the legacy open-embed behaviour.
 - Free-plan message reservations use a Firestore transaction to avoid concurrent quota overspend.
 - Express security headers, request limits, CORS, logging, compression, and graceful shutdown are configured.
 - Cashfree order verification checks the authenticated owner, order amount, currency, and successful payment before activating Pro.
@@ -158,11 +159,13 @@ Rotating `GEMINI_ENCRYPTION_KEY` makes existing encrypted Gemini keys unreadable
 
 ### Vercel client
 
+- Set the Vercel project root directory to `Client` to use `Client/vercel.json`, or keep the repository root and use the root `vercel.json` build configuration.
 - Set `VITE_SERVER_URL` to the Render API origin.
 - Set `VITE_CLIENT_URL` to the Vercel origin.
 - Set the Firebase web API key and Cashfree JS SDK environment.
 - Redeploy after environment changes.
 - Test the generated widget snippet from a separate HTTPS website.
+- In the Builder, add the exact hostnames where the widget will be embedded to the Website Security allowlist.
 
 ## Automated checks
 
