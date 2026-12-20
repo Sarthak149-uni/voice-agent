@@ -1,6 +1,6 @@
 import { generateGeminiResponse } from "../Configs/gemini.js";
 import { decrypt } from "../Configs/encryption.js";
-import { db, toSafeUser } from "../Configs/firebase.js";
+import { db, toSafeUser } from "../Configs/supabase.js";
 
 export const getAssistantConfig = async (req, res) => {
   try {
