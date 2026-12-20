@@ -93,6 +93,8 @@
     // ── Floating Button ──
     const button = document.createElement("button");
     button.className = `ellira-btn theme-${theme}`;
+    button.setAttribute("type", "button");
+    button.setAttribute("aria-label", "Open ElliraAI voice assistant");
     button.innerHTML = `
     <img 
     src="${BASE_URL}/logo.png"
@@ -139,6 +141,8 @@
         }
         if (!API_URL) {
             console.error("ElliraAI widget: add the data-api-url attribute with your deployed API URL.");
+            status.innerText = "Assistant setup is incomplete. Please contact the website owner.";
+            mic.disabled = true;
             return;
         }
         try {
@@ -158,10 +162,9 @@
             }
 
         } catch (error) {
-            console.error(
-                "Assistant Load Error:",
-                error.message
-            );
+            console.error("Assistant Load Error:", error.message);
+            status.innerText = "Unable to load the assistant. Please refresh this page and try again.";
+            mic.disabled = true;
         }
     };
 
@@ -227,6 +230,7 @@
     let selectedVoice = null;
 
     const pickBestVoice = () => {
+        if (!("speechSynthesis" in window)) return;
         const voices = window.speechSynthesis.getVoices();
         if (!voices.length) return;
 
@@ -268,7 +272,7 @@
 
     // Voices load asynchronously in most browsers
     pickBestVoice();
-    if (window.speechSynthesis.onvoiceschanged !== undefined) {
+    if ("speechSynthesis" in window && window.speechSynthesis.onvoiceschanged !== undefined) {
         window.speechSynthesis.onvoiceschanged = pickBestVoice;
     }
 
@@ -476,8 +480,9 @@
 
         recognition.onerror = (e) => {
             console.error("Speech recognition error:", e.error);
-            status.innerText =
-                "Tap button to Speak";
+            status.innerText = e.error === "not-allowed"
+                ? "Microphone permission was denied. Allow microphone access and try again."
+                : "Tap button to Speak";
 
             wave.style.opacity =
                 "0";
@@ -491,5 +496,13 @@
         status.innerText = "Speech recognition is not supported in this browser";
     }
 
+
+    window.addEventListener("pagehide", () => {
+        if (activeRecognition) {
+            try { activeRecognition.stop(); } catch { /* recognition is already idle */ }
+        }
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        if (chromeWatchdog) clearInterval(chromeWatchdog);
+    }, { once: true });
 
 })();
