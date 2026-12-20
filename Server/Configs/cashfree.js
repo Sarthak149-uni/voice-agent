@@ -1,10 +1,16 @@
-import { Cashfree } from "cashfree-pg";
+import { Cashfree, CFEnvironment } from "cashfree-pg";
 
-Cashfree.XClientId = process.env.CASHFREE_APP_ID;
-Cashfree.XClientSecret = process.env.CASHFREE_SECRET_KEY;
-Cashfree.XEnvironment =
-  process.env.CASHFREE_ENVIRONMENT === "PRODUCTION"
-    ? Cashfree.Environment.PRODUCTION
-    : Cashfree.Environment.SANDBOX;
+export const getCashfreeClient = () => {
+  const clientId = process.env.CASHFREE_APP_ID;
+  const clientSecret = process.env.CASHFREE_SECRET_KEY;
+  if (!clientId || !clientSecret) {
+    throw new Error("Cashfree credentials are not configured");
+  }
 
-export { Cashfree };
+  const environment = process.env.CASHFREE_ENVIRONMENT === "PRODUCTION"
+    ? CFEnvironment.PRODUCTION
+    : CFEnvironment.SANDBOX;
+
+  // Disable optional SDK error analytics; application logs remain server-side.
+  return new Cashfree(environment, clientId, clientSecret, undefined, undefined, undefined, false);
+};
