@@ -14,8 +14,8 @@
     "dev": "nodemon index.js"
   },
   "dependencies": {
-    "firebase-admin": "^13.4.0",
-    "cashfree-pg": "^4.3.0",
+    "firebase-admin": "^14.7.0",
+    "cashfree-pg": "^6.0.6",
     "compression": "^1.8.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
