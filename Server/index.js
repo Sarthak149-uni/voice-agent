@@ -16,6 +16,13 @@ import {
   generalLimiter,
 } from "./Middleware/rateLimiter.js";
 
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+  throw new Error("JWT_SECRET must be configured with at least 32 characters");
+}
+if (!/^[a-f0-9]{64}$/i.test(process.env.GEMINI_ENCRYPTION_KEY || "")) {
+  throw new Error("GEMINI_ENCRYPTION_KEY must be configured as 64 hexadecimal characters");
+}
+
 const app = express();
 
 // ── Security Headers ──
