@@ -164,6 +164,10 @@ Rotating `GEMINI_ENCRYPTION_KEY` makes existing encrypted Gemini keys unreadable
 - Redeploy after environment changes.
 - Test the generated widget snippet from a separate HTTPS website.
 
+## Automated checks
+
+The GitHub Actions workflow runs reproducible npm installs, high-severity dependency audits, client lint/build, server JavaScript syntax checks, and Node smoke tests for Gemini-key encryption, Firebase Admin SDK imports, and Cashfree SDK methods.
+
 ## Verification still required
 
 - Fresh Google login and logout using a verified Firebase ID token.
