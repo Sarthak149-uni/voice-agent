@@ -54,3 +54,16 @@ test("Gemini quota errors are classified for the widget and usage counter", asyn
     globalThis.fetch = originalFetch;
   }
 });
+
+test("Gemini malformed requests are not mislabeled as invalid API keys", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ error: { message: "Invalid request" } }), { status: 400 });
+  try {
+    await assert.rejects(
+      generateGeminiResponse({ apikey: "test-key", prompt: "hello" }),
+      (error) => error.geminiStatus === "request_error"
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
