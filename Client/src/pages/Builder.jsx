@@ -272,6 +272,19 @@ function Builder({user , setUser}) {
           </div>
 
           <div className='bg-white rounded-3xl border border-gray-100 shadow-sm p-6'>
+            <h2 className='text-lg font-semibold mb-2'>Website Security</h2>
+            <p className='text-sm text-gray-500 mb-4'>Restrict this assistant to the websites where you embed it. Enter exact hostnames, separated by commas (for example: example.com, www.example.com). Leave blank to allow any website.</p>
+            <input
+              type="text"
+              value={allowedDomainsText}
+              onChange={(event) => setAllowedDomainsText(event.target.value)}
+              placeholder="example.com, www.example.com"
+              className="w-full border border-gray-200 rounded-2xl px-4 py-3"
+            />
+            <p className="text-xs text-gray-400 mt-2">Up to 20 hostnames. Add each subdomain separately if you use it.</p>
+          </div>
+
+          <div className='bg-white rounded-3xl border border-gray-100 shadow-sm p-6'>
             <h2 className='text-lg font-semibold mb-5'>
               Appearance
             </h2>
