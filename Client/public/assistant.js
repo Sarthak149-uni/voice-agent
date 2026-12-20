@@ -131,6 +131,10 @@
 
     // ── Load Assistant Config ──
     const loadAssistant = async () => {
+        if (!userId) {
+            console.error("ElliraAI widget: missing data-user-id attribute.");
+            return;
+        }
         try {
             const res = await fetch(`${API_URL}/api/assistant/config/${userId}`);
 
@@ -386,7 +390,12 @@
 
             aiText.innerText = "";
 
-            recognition.start();
+            try {
+                recognition.start();
+            } catch (error) {
+                status.innerText = "Microphone is busy. Please try again.";
+                wave.style.opacity = "0";
+            }
         };
 
 
@@ -411,7 +420,8 @@
                         },
                         body: JSON.stringify({
                             message: text,
-                            userId
+                            userId,
+                            currentPath: window.location.pathname
                         })
                     });
 
@@ -424,15 +434,15 @@
                     if (data.success) {
 
                         if (data.action === "navigate") {
-                            speak(data.response);
-
-                            setTimeout(() => {
-                                window.location.href = data.path;
-
-                            }, 2000);
-
+                            speak(data.response || "Opening page.");
+                            const target = new URL(data.path, window.location.href);
+                            if (target.origin === window.location.origin && data.path.startsWith("/") && !data.path.startsWith("//")) {
+                                setTimeout(() => { window.location.assign(target.href); }, 1200);
+                            } else {
+                                speak("That navigation destination is not allowed.");
+                            }
                         } else {
-                            speak(data.aiResponse);
+                            speak(data.aiResponse || data.response || "I could not generate a response.");
                         }
 
                     } else {
@@ -462,8 +472,9 @@
 
     }
     else {
-        status.innerText =
-            "Speech Recognition not supported";
+        mic.disabled = true;
+        mic.setAttribute("aria-label", "Speech recognition is not supported in this browser");
+        status.innerText = "Speech recognition is not supported in this browser";
     }
 
 
