@@ -80,7 +80,6 @@ Cashfree variables are required only when enabling Pro checkout:
 - `CASHFREE_APP_ID`
 - `CASHFREE_SECRET_KEY`
 - `CASHFREE_ENVIRONMENT` (`SANDBOX` or `PRODUCTION`)
-- `CASHFREE_API_VERSION` (defaults to `2023-08-01`)
 
 ### 2. Configure client environment
 
