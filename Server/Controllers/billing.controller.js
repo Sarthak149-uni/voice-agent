@@ -55,19 +55,31 @@ export const createOrder = async (req, res) => {
       order_meta: { return_url: clientOrigin + "/billing?order_id={order_id}" },
     };
 
+    const billingRef = db.collection("billings").doc(orderId);
+    const now = new Date().toISOString();
+    await billingRef.create({
+      orderId, userId: req.userId, plan: "pro", amount: PRO_AMOUNT,
+      currency: "INR", phone: normalizedPhone, status: "creating",
+      createdAt: now, updatedAt: now,
+    });
+
     const cashfree = getCashfreeClient();
     const gatewayResponse = await cashfree.PGCreateOrder(request);
     const paymentSessionId = gatewayResponse.data?.payment_session_id;
-    if (!paymentSessionId) throw new Error("Cashfree did not return a payment session");
+    if (!paymentSessionId) {
+      await billingRef.update({ status: "failed", updatedAt: new Date().toISOString() });
+      throw new Error("Cashfree did not return a payment session");
+    }
 
-    await db.collection("billings").doc(orderId).create({
-      orderId, userId: req.userId, plan: "pro", amount: PRO_AMOUNT,
-      currency: "INR", phone: normalizedPhone, status: "created",
-      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
-    });
+    await billingRef.update({ status: "created", updatedAt: new Date().toISOString() });
     await userRef.update({ phone: normalizedPhone, updatedAt: new Date().toISOString() });
 
-    return res.status(201).json({ success: true, paymentSessionId, orderId });
+    return res.status(201).json({
+      success: true,
+      paymentSessionId,
+      orderId,
+      environment: process.env.CASHFREE_ENVIRONMENT === "PRODUCTION" ? "production" : "sandbox",
+    });
   } catch (error) {
     console.error("Cashfree order creation failed:", error.response?.data || error.message);
     return res.status(502).json({ success: false, message: "Unable to create a payment order. Please try again." });
@@ -91,8 +103,13 @@ export const verifyBilling = async (req, res) => {
       return res.status(404).json({ success: false, message: "Payment order not found." });
     }
 
+    const billing = billingDoc.data();
+    if (billing.plan !== "pro" || Number(billing.amount) !== PRO_AMOUNT || billing.currency !== "INR") {
+      return res.status(409).json({ success: false, message: "The stored payment order does not match the selected plan." });
+    }
+
     const userRef = db.collection("users").doc(req.userId);
-    if (billingDoc.data().status === "paid") {
+    if (billing.status === "paid") {
       const currentUser = await userRef.get();
       return res.json({ success: true, message: "Payment already verified.", user: toSafeUser({ id: currentUser.id, ...currentUser.data() }) });
     }
@@ -106,8 +123,9 @@ export const verifyBilling = async (req, res) => {
     const payments = Array.isArray(paymentsResponse.data) ? paymentsResponse.data : [];
     const successfulPayment = payments.find((payment) => payment.payment_status === "SUCCESS");
 
-    if (order.order_status !== "PAID" || Number(order.order_amount) !== PRO_AMOUNT ||
-        order.order_currency !== "INR" || !successfulPayment) {
+    if (order.order_id !== orderId || order.order_status !== "PAID" ||
+        Number(order.order_amount) !== Number(billing.amount) ||
+        order.order_currency !== billing.currency || !successfulPayment) {
       return res.status(409).json({ success: false, message: "Payment is not confirmed yet. Refresh this page in a moment." });
     }
 
