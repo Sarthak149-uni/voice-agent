@@ -1,9 +1,14 @@
-import admin from "firebase-admin";
+import { cert, getApps, initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import { getFirestore } from "firebase-admin/firestore";
 
 // Initialize Firebase Admin SDK from deployment secrets.
-if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
+let firebaseApp;
+if (getApps().length) {
+  firebaseApp = getApps()[0];
+} else if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
   const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY);
-  admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
+  firebaseApp = initializeApp({ credential: cert(serviceAccount) });
 } else {
   const projectId = process.env.FIREBASE_PROJECT_ID;
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
@@ -13,13 +18,13 @@ if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
     throw new Error("Firebase Admin credentials are not configured");
   }
 
-  admin.initializeApp({
-    credential: admin.credential.cert({ projectId, clientEmail, privateKey }),
+  firebaseApp = initializeApp({
+    credential: cert({ projectId, clientEmail, privateKey }),
   });
 }
 
-export const db = admin.firestore();
-export const firebaseAuth = admin.auth();
+export const db = getFirestore(firebaseApp);
+export const firebaseAuth = getAuth(firebaseApp);
 
 export const docToUser = (doc) => {
   if (!doc.exists) return null;
