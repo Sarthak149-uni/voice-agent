@@ -1,33 +1,70 @@
 services:
+  # Node.js API
   - type: web
     name: ellira-ai-server
     runtime: node
-    region: oregon
+    region: singapore
     plan: free
     rootDir: Server
-    buildCommand: npm install
-    startCommand: node index.js
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: commit
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: 8000
-      - key: FIREBASE_PROJECT_ID
-        sync: false
-      - key: FIREBASE_CLIENT_EMAIL
-        sync: false
-      - key: FIREBASE_PRIVATE_KEY
+      - key: FIREBASE_SERVICE_ACCOUNT_KEY
         sync: false
       - key: JWT_SECRET
+        generateValue: true
+      - key: GEMINI_ENCRYPTION_KEY
         sync: false
       - key: CASHFREE_APP_ID
         sync: false
       - key: CASHFREE_SECRET_KEY
         sync: false
       - key: CASHFREE_ENVIRONMENT
-        sync: false
-      - key: GEMINI_ENCRYPTION_KEY
-        sync: false
+        value: SANDBOX
       - key: ALLOWED_ORIGINS
         sync: false
-    healthCheckPath: /health
+
+  # React + Vite dashboard and embeddable widget assets
+  - type: web
+    name: ellira-ai-frontend
+    runtime: static
+    rootDir: Client
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    autoDeployTrigger: commit
+    envVars:
+      - key: VITE_SERVER_URL
+        value: https://ellira-ai-server.onrender.com
+      - key: VITE_CLIENT_URL
+        value: https://ellira-ai-frontend.onrender.com
+      - key: VITE_FIREBASE_API_KEY
+        sync: false
+      - key: VITE_CASHFREE_ENVIRONMENT
+        value: sandbox
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /assistant.js
+        name: Access-Control-Allow-Origin
+        value: "*"
+      - path: /assistant.js
+        name: Cache-Control
+        value: public, max-age=3600
+      - path: /assistant.css
+        name: Access-Control-Allow-Origin
+        value: "*"
+      - path: /assistant.css
+        name: Cache-Control
+        value: public, max-age=3600
+      - path: /logo.png
+        name: Access-Control-Allow-Origin
+        value: "*"
+      - path: /mic.svg
+        name: Access-Control-Allow-Origin
+        value: "*"
