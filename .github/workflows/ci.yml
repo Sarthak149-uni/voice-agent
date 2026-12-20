@@ -73,7 +73,7 @@ jobs:
         with:
           node-version: 22
       - name: Install server dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
         working-directory: Server
       - name: Check server JavaScript syntax
         run: find Server -type f -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
