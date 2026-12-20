@@ -1,176 +1,141 @@
-// ══════════════════════════════════════════════════════════════════════
-// BILLING CONTROLLER — Payment gateway temporarily disabled
-// To re-enable: uncomment the Cashfree import and restore the original
-// createOrder / verifyBilling implementations below.
-// ══════════════════════════════════════════════════════════════════════
-
-// import { Cashfree } from "../Configs/cashfree.js";   // ← re-enable later
+import crypto from "node:crypto";
+import { Cashfree } from "../Configs/cashfree.js";
 import { db, toSafeUser } from "../Configs/firebase.js";
 
+const API_VERSION = process.env.CASHFREE_API_VERSION || "2023-08-01";
+const PRO_AMOUNT = 699;
+const PRO_DURATION_DAYS = 90;
+
+const cashfreeConfigured = () => Boolean(process.env.CASHFREE_APP_ID && process.env.CASHFREE_SECRET_KEY);
+
+const getClientOrigin = () => {
+  const origin = process.env.CLIENT_URL || process.env.ALLOWED_ORIGINS?.split(",")[0];
+  if (!origin) return null;
+  try { return new URL(origin).origin; } catch { return null; }
+};
+
 export const createOrder = async (req, res) => {
-  return res.status(503).json({
-    success: false,
-    message:
-      "Payment gateway is temporarily unavailable. Please try again later.",
-  });
-
-  /* ── Original implementation (re-enable with Cashfree) ──────────────
   try {
-    const { plan } = req.body;
-    const userId = req.userId;
-
-    if (plan !== "pro") {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid plan selected",
-      });
+    if (!cashfreeConfigured()) {
+      return res.status(503).json({ success: false, message: "Cashfree billing is not configured yet." });
     }
 
-    const userDoc = await db.collection("users").doc(userId).get();
+    const { plan, phone } = req.body || {};
+    if (plan !== "pro") return res.status(400).json({ success: false, message: "Invalid plan selected." });
 
-    if (!userDoc.exists) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found",
-      });
+    const normalizedPhone = typeof phone === "string" ? phone.replace(/[^0-9]/g, "") : "";
+    if (!/^[0-9]{10}$/.test(normalizedPhone)) {
+      return res.status(400).json({ success: false, message: "Enter a valid 10-digit mobile number." });
     }
 
-    const userData = userDoc.data();
-    const amount = 699;
-    const orderId = `order_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
+    const clientOrigin = getClientOrigin();
+    if (!clientOrigin) return res.status(503).json({ success: false, message: "Client return URL is not configured." });
 
+    const userRef = db.collection("users").doc(req.userId);
+    const userDoc = await userRef.get();
+    if (!userDoc.exists || !userDoc.data().isSetupComplete) {
+      return res.status(404).json({ success: false, message: "Complete your assistant setup before upgrading." });
+    }
+
+    const user = userDoc.data();
+    if (user.plan === "pro" && user.proExpiresAt && new Date(user.proExpiresAt).getTime() > Date.now()) {
+      return res.status(409).json({ success: false, message: "Your Pro plan is already active." });
+    }
+
+    const orderId = "ellira_" + Date.now() + "_" + crypto.randomBytes(6).toString("hex");
     const request = {
-      order_amount: amount,
-      order_currency: "INR",
       order_id: orderId,
+      order_amount: PRO_AMOUNT,
+      order_currency: "INR",
       customer_details: {
-        customer_id: userId,
-        customer_email: userData.email,
-        customer_name: userData.name,
-        customer_phone: "9999999999",
+        customer_id: req.userId,
+        customer_name: String(user.name || "ElliraAI customer").slice(0, 100),
+        customer_email: user.email,
+        customer_phone: normalizedPhone,
       },
-      order_meta: {
-        return_url: `${process.env.ALLOWED_ORIGINS?.split(",")[0]}/billing?order_id=${orderId}`,
-      },
+      order_meta: { return_url: clientOrigin + "/billing?order_id={order_id}" },
     };
 
-    const response = await Cashfree.PGCreateOrder("2023-08-01", request);
+    const gatewayResponse = await Cashfree.PGCreateOrder(API_VERSION, request);
+    const paymentSessionId = gatewayResponse.data?.payment_session_id;
+    if (!paymentSessionId) throw new Error("Cashfree did not return a payment session");
 
-    await db.collection("billings").add({
-      userId,
-      amount,
-      plan,
-      orderId,
-      status: "created",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+    await db.collection("billings").doc(orderId).create({
+      orderId, userId: req.userId, plan: "pro", amount: PRO_AMOUNT,
+      currency: "INR", phone: normalizedPhone, status: "created",
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
     });
+    await userRef.update({ phone: normalizedPhone, updatedAt: new Date().toISOString() });
 
-    return res.json({
-      success: true,
-      paymentSessionId: response.data.payment_session_id,
-      orderId,
-    });
+    return res.status(201).json({ success: true, paymentSessionId, orderId });
   } catch (error) {
-    console.error("Order creation error:", error.response?.data || error.message);
-    return res.status(500).json({
-      success: false,
-      message: "Order creation failed",
-    });
+    console.error("Cashfree order creation failed:", error.response?.data || error.message);
+    return res.status(502).json({ success: false, message: "Unable to create a payment order. Please try again." });
   }
-  ─────────────────────────────────────────────────────────────────── */
 };
 
 export const verifyBilling = async (req, res) => {
-  return res.status(503).json({
-    success: false,
-    message:
-      "Payment gateway is temporarily unavailable. Please try again later.",
-  });
-
-  /* ── Original implementation (re-enable with Cashfree) ──────────────
   try {
-    const { orderId } = req.body;
-    const userId = req.userId;
-
-    if (!orderId) {
-      return res.status(400).json({
-        success: false,
-        message: "Missing order ID",
-      });
+    if (!cashfreeConfigured()) {
+      return res.status(503).json({ success: false, message: "Cashfree billing is not configured yet." });
     }
 
-    const billingSnapshot = await db
-      .collection("billings")
-      .where("orderId", "==", orderId)
-      .limit(1)
-      .get();
+    const { orderId } = req.body || {};
+    if (typeof orderId !== "string" || !/^ellira_[0-9]+_[a-f0-9]{12}$/.test(orderId)) {
+      return res.status(400).json({ success: false, message: "Invalid order ID." });
+    }
 
-    if (!billingSnapshot.empty) {
-      const billingDoc = billingSnapshot.docs[0];
-      if (billingDoc.data().status === "paid") {
-        const userDoc = await db.collection("users").doc(userId).get();
-        const user = { id: userDoc.id, ...userDoc.data() };
+    const billingRef = db.collection("billings").doc(orderId);
+    const billingDoc = await billingRef.get();
+    if (!billingDoc.exists || billingDoc.data().userId !== req.userId) {
+      return res.status(404).json({ success: false, message: "Payment order not found." });
+    }
 
-        return res.json({
-          success: true,
-          message: "Payment already verified",
-          user: toSafeUser(user),
-        });
+    const userRef = db.collection("users").doc(req.userId);
+    if (billingDoc.data().status === "paid") {
+      const currentUser = await userRef.get();
+      return res.json({ success: true, message: "Payment already verified.", user: toSafeUser({ id: currentUser.id, ...currentUser.data() }) });
+    }
+
+    const [orderResponse, paymentsResponse] = await Promise.all([
+      Cashfree.PGFetchOrder(API_VERSION, orderId),
+      Cashfree.PGOrderFetchPayments(API_VERSION, orderId),
+    ]);
+    const order = orderResponse.data || {};
+    const payments = Array.isArray(paymentsResponse.data) ? paymentsResponse.data : [];
+    const successfulPayment = payments.find((payment) => payment.payment_status === "SUCCESS");
+
+    if (order.order_status !== "PAID" || Number(order.order_amount) !== PRO_AMOUNT ||
+        order.order_currency !== "INR" || !successfulPayment) {
+      return res.status(409).json({ success: false, message: "Payment is not confirmed yet. Refresh this page in a moment." });
+    }
+
+    await db.runTransaction(async (transaction) => {
+      const freshBilling = await transaction.get(billingRef);
+      const freshUser = await transaction.get(userRef);
+      if (!freshBilling.exists || !freshUser.exists || freshBilling.data().userId !== req.userId) {
+        throw new Error("Payment ownership validation failed");
       }
-    }
+      if (freshBilling.data().status === "paid") return;
 
-    const response = await Cashfree.PGOrderFetchPayments("2023-08-01", orderId);
-    const payments = response.data;
+      const existingExpiry = freshUser.data().plan === "pro" && freshUser.data().proExpiresAt
+        ? new Date(freshUser.data().proExpiresAt).getTime() : 0;
+      const startAt = Math.max(Date.now(), Number.isFinite(existingExpiry) ? existingExpiry : 0);
+      const expiresAt = new Date(startAt + PRO_DURATION_DAYS * 24 * 60 * 60 * 1000).toISOString();
 
-    const successfulPayment = payments?.find(
-      (p) => p.payment_status === "SUCCESS"
-    );
-
-    if (!successfulPayment) {
-      if (!billingSnapshot.empty) {
-        await billingSnapshot.docs[0].ref.update({
-          status: "failed",
-          updatedAt: new Date().toISOString(),
-        });
-      }
-
-      return res.status(400).json({
-        success: false,
-        message: "Payment verification failed",
-      });
-    }
-
-    if (!billingSnapshot.empty) {
-      await billingSnapshot.docs[0].ref.update({
-        paymentId: String(successfulPayment.cf_payment_id),
+      transaction.update(userRef, { plan: "pro", proExpiresAt: expiresAt, updatedAt: new Date().toISOString() });
+      transaction.update(billingRef, {
         status: "paid",
+        paymentId: String(successfulPayment.cf_payment_id || ""),
+        paymentStatus: successfulPayment.payment_status,
         updatedAt: new Date().toISOString(),
       });
-    }
-
-    const userRef = db.collection("users").doc(userId);
-    await userRef.update({
-      plan: "pro",
-      proExpiresAt: new Date(
-        Date.now() + 90 * 24 * 60 * 60 * 1000
-      ).toISOString(),
-      updatedAt: new Date().toISOString(),
     });
 
-    const updatedDoc = await userRef.get();
-    const user = { id: updatedDoc.id, ...updatedDoc.data() };
-
-    return res.json({
-      success: true,
-      user: toSafeUser(user),
-    });
+    const updatedUser = await userRef.get();
+    return res.json({ success: true, user: toSafeUser({ id: updatedUser.id, ...updatedUser.data() }) });
   } catch (error) {
-    console.error("Payment verification error:", error.response?.data || error.message);
-    return res.status(500).json({
-      success: false,
-      message: "Payment verification failed",
-    });
+    console.error("Cashfree payment verification failed:", error.response?.data || error.message);
+    return res.status(502).json({ success: false, message: "Payment verification could not be completed. Please retry." });
   }
-  ─────────────────────────────────────────────────────────────────── */
 };
