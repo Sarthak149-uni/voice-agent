@@ -1,101 +1,83 @@
 # ElliraAI
 
-ElliraAI is a customizable voice assistant platform with a React dashboard, an embeddable website widget, Firebase authentication and Firestore-backed user settings, Gemini-powered responses, and Cashfree billing integration.
+ElliraAI is a customizable voice-assistant platform with a React dashboard, embeddable website widget, Supabase Authentication and PostgreSQL, Gemini-powered responses, and Cashfree billing integration (checkout currently disabled).
 
-## Production hosting
+## Stack
 
-The repository is configured to deploy **both frontend and backend on Render** from the `main` branch using the root `render.yaml` Blueprint.
+- Frontend: React + Vite
+- Authentication: Supabase Auth (Google OAuth)
+- Database: Supabase PostgreSQL
+- API: Node.js + Express
+- AI: Google Gemini API (user-provided keys encrypted at rest)
+- Hosting: Render frontend static site + Render API service
 
-| Service | Render type | Root directory | Build command | Output / start |
-|---|---|---|---|---|
-| `ellira-ai-frontend` | Static site | `Client` | `npm ci && npm run build` | `dist` |
-| `ellira-ai-server` | Node web service | `Server` | `npm ci` | `npm start` |
+## Supabase setup (required)
 
-Both services use automatic deployment from `main`. The frontend is a Vite static site served through Render's CDN; the Express API runs as a separate Render web service.
+1. Create a new Supabase project.
+2. Open **SQL Editor** and run the complete script in [supabase/schema.sql](supabase/schema.sql).
+3. In **Authentication → Providers**, enable Google and configure the Google OAuth client credentials.
+4. In **Authentication → URL Configuration**, add the deployed Render frontend URL to Site URL / Redirect URLs, plus `http://localhost:5173` for local development.
+5. Copy the Project URL and the publishable/anon key from **Project Settings → API**.
+6. Copy the service-role key for the backend only. Never put this key in frontend variables, GitHub, or chat.
 
-### Create or sync the Render Blueprint
+The SQL creates the `profiles` and `billing_orders` tables, a trigger that creates a profile for each new Supabase Auth user, and Row Level Security policies. The Express API uses the service-role key only on the server and validates every dashboard access token with Supabase Auth.
 
-1. Open the [Render Dashboard](https://dashboard.render.com/).
-2. Choose **New → Blueprint** and connect this GitHub repository.
-3. Select the `main` branch and the repository's root `render.yaml`.
-4. During the initial Blueprint setup, provide the secret values listed below.
-5. Deploy the Blueprint. Render creates the API and frontend services.
-6. Confirm the public `onrender.com` URLs shown in Render. If Render assigns a different URL than the default service names below, update `VITE_SERVER_URL` on the frontend and `ALLOWED_ORIGINS` on the backend to the exact URLs, then redeploy both services.
+**Fresh start:** existing Firebase users and records are not migrated. Users sign in again through Supabase and receive a new profile.
 
-Expected default URLs (confirm these in the Render Dashboard):
-- Frontend: `https://ellira-ai-frontend.onrender.com`
-- API: `https://ellira-ai-server.onrender.com`
+## Render deployment
 
-### Backend environment variables
+The root `render.yaml` defines both services on the `main` branch:
 
-Set these on the `ellira-ai-server` service:
+| Service | Root | Build | Run / publish |
+|---|---|---|---|
+| `ellira-ai-server` | `Server` | `npm install` | `npm start` |
+| `ellira-ai-frontend` | `Client` | `npm install && npm run build` | `dist` |
+
+Set the following environment variables in Render.
+
+### API service
 
 | Variable | Value |
 |---|---|
 | `NODE_ENV` | `production` |
-| `FIREBASE_SERVICE_ACCOUNT_KEY` | Firebase service-account JSON, minified to one line |
-| `JWT_SECRET` | A long, random secret (Render Blueprint generates one on first creation) |
-| `GEMINI_ENCRYPTION_KEY` | Exactly 64 hexadecimal characters (32 random bytes) |
-| `CASHFREE_APP_ID` | Cashfree app ID |
-| `CASHFREE_SECRET_KEY` | Cashfree secret key |
-| `CASHFREE_ENVIRONMENT` | `SANDBOX` for testing; `PRODUCTION` only after payment verification |
-| `ALLOWED_ORIGINS` | Exact frontend origin, e.g. `https://ellira-ai-frontend.onrender.com` |
+| `SUPABASE_URL` | Supabase Project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase server-only service-role key |
+| `GEMINI_ENCRYPTION_KEY` | Exactly 64 hexadecimal characters |
+| `ALLOWED_ORIGINS` | Exact frontend origin, e.g. `https://ellira-ai-frontend-03bh.onrender.com` |
+| `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY` | Optional until checkout is re-enabled |
 
-Never commit service-account JSON, API keys, JWT secrets, or encryption keys. Do not paste secrets into GitHub source files or chat.
-
-### Frontend environment variables
-
-Set these on the `ellira-ai-frontend` static site:
+### Frontend static site
 
 | Variable | Value |
 |---|---|
-| `VITE_SERVER_URL` | Public API origin, e.g. `https://ellira-ai-server.onrender.com` |
-| `VITE_CLIENT_URL` | Public frontend origin, e.g. `https://ellira-ai-frontend.onrender.com` |
-| `VITE_FIREBASE_API_KEY` | Firebase Web API key for the existing Firebase project |
-| `VITE_CASHFREE_ENVIRONMENT` | `sandbox` while testing |
+| `VITE_SERVER_URL` | API origin |
+| `VITE_CLIENT_URL` | Frontend origin |
+| `VITE_SUPABASE_URL` | Supabase Project URL |
+| `VITE_SUPABASE_ANON_KEY` | Supabase publishable/anon key |
 
-Vite environment variables are embedded at build time. Redeploy the static site after changing them.
-
-### Health check
-
-After deployment, open:
-
-- `https://ellira-ai-server.onrender.com/health`
-
-The API should return JSON with `status: "ok"`.
-
-### Automatic deployment
-
-After Render has connected the Blueprint, every push to `main` triggers the configured frontend and backend deployments. A failed build does not replace the last successful deployment.
+Vite variables are embedded at build time; redeploy the frontend after changing them.
 
 ## Local development
 
-### API
+Create local environment files using [.env.example](.env.example) as a guide. Do not commit real credentials.
 
+API:
 ```bash
 cd Server
-npm ci
+npm install
 npm run dev
 ```
 
-### Frontend
-
+Frontend:
 ```bash
 cd Client
-npm ci
+npm install
 npm run dev
 ```
 
-For local development, configure the appropriate Firebase web settings and backend environment variables in local `.env` files. Never commit those files.
+## Notes
 
-## Important current application limitations
-
-- The current `main` branch billing controller returns HTTP 503 while the payment gateway is disabled. A successful hosting deployment does not mean Cashfree checkout is enabled. Re-enable and test billing separately before offering paid plans.
-- Browser speech recognition support and microphone permission depend on the visitor's browser and HTTPS origin.
-- Firebase Google sign-in requires the deployed frontend hostname to be authorized in Firebase Authentication's **Authorized domains** list.
-- Set the exact frontend origin in the backend's `ALLOWED_ORIGINS` variable so cookie-based dashboard API requests pass CORS.
-
-## Hosting
-
-- Frontend and API: [Render](https://render.com/)
-- Source: [GitHub repository](https://github.com/Sarthak149-uni/voice-agent)
+- Firebase SDK and Firebase Admin are no longer used by the application.
+- The Cashfree controller intentionally returns HTTP 503 until payment checkout and verification are safely re-enabled and tested.
+- The API health check is `/health`.
+- Configure Google OAuth redirect URLs in Supabase to match the exact deployed frontend hostname.
