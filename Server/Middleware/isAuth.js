@@ -1,31 +1,23 @@
-import jwt from "jsonwebtoken";
+import { db } from "../Configs/firebase.js";
 
 export const isAuth = async (req, res, next) => {
   try {
-    const token = req.cookies.token;
-
+    const header = req.headers.authorization || "";
+    const token = header.startsWith("Bearer ") ? header.slice(7) : null;
     if (!token) {
-      return res
-        .status(401)
-        .json({ message: "Authentication required. No token provided." });
+      return res.status(401).json({ message: "Authentication required." });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const { data, error } = await db.auth.getUser(token);
+    if (error || !data?.user) {
+      return res.status(401).json({ message: "Invalid or expired session." });
+    }
 
-    req.userId = decoded.userId;
+    req.userId = data.user.id;
+    req.authUser = data.user;
     next();
   } catch (error) {
-    if (error.name === "TokenExpiredError") {
-      return res
-        .status(401)
-        .json({ message: "Token expired. Please login again." });
-    }
-
-    if (error.name === "JsonWebTokenError") {
-      return res.status(401).json({ message: "Invalid token." });
-    }
-
-    console.error("Auth middleware error:", error.message);
-    return res.status(500).json({ message: "Authentication error" });
+    console.error("Supabase auth verification failed:", error.message);
+    return res.status(401).json({ message: "Authentication failed." });
   }
 };
