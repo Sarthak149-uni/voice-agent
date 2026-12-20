@@ -32,6 +32,9 @@ jobs:
         working-directory: Client
       - run: npm run build
         working-directory: Client
+        env:
+          VITE_SERVER_URL: https://api.example.invalid
+          VITE_FIREBASE_API_KEY: ci-public-test-key
 
   server:
     runs-on: ubuntu-latest
