@@ -13,7 +13,7 @@
     "@cashfreepayments/cashfree-js": "^1.0.7",
     "@tailwindcss/vite": "^4.3.0",
     "axios": "^1.16.0",
-    "firebase": "^12.13.0",
+    "firebase": "^13.5.1",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "react-hot-toast": "^2.6.0",
