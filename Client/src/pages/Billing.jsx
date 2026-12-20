@@ -41,9 +41,10 @@ function Billing({ user ,setUser}) {
         navigate("/billing", { replace: true });
       }
     } catch (error) {
-      toast.error("Payment verification failed");
-      console.log(error);
-      navigate("/billing", { replace: true });
+      const message = error.response?.data?.message || "Payment verification is still pending. Refresh this page to check again.";
+      toast.error(message);
+      console.log("Payment verification:", error.response?.status || error.message);
+      // Keep the order_id in the URL so the customer can retry verification.
     }
   };
 
