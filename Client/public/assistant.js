@@ -6,7 +6,7 @@
     const script = document.currentScript;
     const userId = script?.dataset?.userId;
     const BASE_URL = script?.src ? new URL(script.src, window.location.href).origin : window.location.origin;
-    const API_URL = (script?.dataset?.apiUrl || (window.location.hostname === "localhost" ? "http://localhost:8000" : BASE_URL)).replace(/\/+$/, "");
+    const API_URL = (script?.dataset?.apiUrl || (window.location.hostname === "localhost" ? "http://localhost:8000" : "")).replace(/\/+$/, "");
 
     const theme = "dark";
     let assistantConfig = null;
