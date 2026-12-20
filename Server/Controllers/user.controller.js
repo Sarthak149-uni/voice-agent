@@ -80,6 +80,8 @@ export const saveAssistant = async (req, res) => {
       theme,
       pages,
       allowedDomains,
+      enableVoice: body.enableVoice !== false,
+      enableNavigation: body.enableNavigation !== false,
       geminiStatus: doc.data().geminiApiKey ? doc.data().geminiStatus || "active" : "not_configured",
       isSetupComplete: true,
       updatedAt: new Date().toISOString(),
