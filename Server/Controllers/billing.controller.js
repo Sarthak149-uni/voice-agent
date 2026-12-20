@@ -64,7 +64,13 @@ export const createOrder = async (req, res) => {
     });
 
     const cashfree = getCashfreeClient();
-    const gatewayResponse = await cashfree.PGCreateOrder(request);
+    let gatewayResponse;
+    try {
+      gatewayResponse = await cashfree.PGCreateOrder(request);
+    } catch (error) {
+      await billingRef.update({ status: "failed", updatedAt: new Date().toISOString() });
+      throw error;
+    }
     const paymentSessionId = gatewayResponse.data?.payment_session_id;
     if (!paymentSessionId) {
       await billingRef.update({ status: "failed", updatedAt: new Date().toISOString() });
