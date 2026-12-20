@@ -1,8 +1,7 @@
 import crypto from "node:crypto";
-import { Cashfree } from "../Configs/cashfree.js";
+import { getCashfreeClient } from "../Configs/cashfree.js";
 import { db, toSafeUser } from "../Configs/firebase.js";
 
-const API_VERSION = process.env.CASHFREE_API_VERSION || "2023-08-01";
 const PRO_AMOUNT = 699;
 const PRO_DURATION_DAYS = 90;
 
@@ -56,7 +55,8 @@ export const createOrder = async (req, res) => {
       order_meta: { return_url: clientOrigin + "/billing?order_id={order_id}" },
     };
 
-    const gatewayResponse = await Cashfree.PGCreateOrder(API_VERSION, request);
+    const cashfree = getCashfreeClient();
+    const gatewayResponse = await cashfree.PGCreateOrder(request);
     const paymentSessionId = gatewayResponse.data?.payment_session_id;
     if (!paymentSessionId) throw new Error("Cashfree did not return a payment session");
 
@@ -97,9 +97,10 @@ export const verifyBilling = async (req, res) => {
       return res.json({ success: true, message: "Payment already verified.", user: toSafeUser({ id: currentUser.id, ...currentUser.data() }) });
     }
 
+    const cashfree = getCashfreeClient();
     const [orderResponse, paymentsResponse] = await Promise.all([
-      Cashfree.PGFetchOrder(API_VERSION, orderId),
-      Cashfree.PGOrderFetchPayments(API_VERSION, orderId),
+      cashfree.PGFetchOrder(orderId),
+      cashfree.PGOrderFetchPayments(orderId),
     ]);
     const order = orderResponse.data || {};
     const payments = Array.isArray(paymentsResponse.data) ? paymentsResponse.data : [];
