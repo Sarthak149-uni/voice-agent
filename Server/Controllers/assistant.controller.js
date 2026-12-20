@@ -1,9 +1,7 @@
 import { generateGeminiResponse } from "../Configs/gemini.js";
 import { decrypt } from "../Configs/encryption.js";
-import { db, toSafeUser } from "../Configs/firebase.js";
-
-const isSafeSitePath = (path) =>
-  typeof path === "string" && path.startsWith("/") && !path.startsWith("//") && !path.includes("\\");
+import { db } from "../Configs/firebase.js";
+import { isOriginAllowed, isSafeSitePath } from "../Utils/domain.js";
 
 export const getAssistantConfig = async (req, res) => {
   try {
@@ -18,6 +16,10 @@ export const getAssistantConfig = async (req, res) => {
     }
 
     const user = doc.data();
+    if (!isOriginAllowed(req.get("origin"), user.allowedDomains || [])) {
+      return res.status(403).json({ message: "This website is not on the assistant's allowed-domain list." });
+    }
+
     // Return only fields required by the public widget, never account or billing data.
     return res.status(200).json({
       success: true,
@@ -58,6 +60,10 @@ export const askAssistant = async (req, res) => {
     }
 
     let user = doc.data();
+    if (!isOriginAllowed(req.get("origin"), user.allowedDomains || [])) {
+      return res.status(403).json({ success: false, message: "This website is not on the assistant's allowed-domain list." });
+    }
+
     if (user.plan === "pro" && user.proExpiresAt && new Date(user.proExpiresAt).getTime() <= Date.now()) {
       await docRef.update({ plan: "free", proExpiresAt: null, updatedAt: new Date().toISOString() });
       user = { ...user, plan: "free", totalMessages: Number(user.totalMessages || 0) };
