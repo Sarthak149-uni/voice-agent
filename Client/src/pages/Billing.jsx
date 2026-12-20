@@ -2,7 +2,7 @@ import axios from 'axios';
 import { useCallback, useEffect, useState } from 'react'
 import toast from 'react-hot-toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ServerUrl } from '../App';
+import { ServerUrl } from '../utils/config';
 import { load } from '@cashfreepayments/cashfree-js';
 
 function Billing({ user, setUser }) {
