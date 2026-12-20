@@ -8,6 +8,7 @@ import { load } from '@cashfreepayments/cashfree-js';
 function Billing({ user, setUser }) {
   const navigate = useNavigate();
   const [phone, setPhone] = useState(user?.phone || "");
+  const [isPaying, setIsPaying] = useState(false);
   const [searchParams] = useSearchParams();
 
   const verifyPayment = useCallback(async (orderId) => {
@@ -65,39 +66,42 @@ function Billing({ user, setUser }) {
       : 0;
 
 
-      const handlePay = async () => {
-        try {
-          if (!/^[0-9]{10}$/.test(phone.replace(/[^0-9]/g, ""))) {
-            toast.error("Enter a valid 10-digit mobile number first");
-            return;
-          }
-          // 1. Create order on backend
-          const res = await axios.post(ServerUrl + "/api/billing/order" , {plan: "pro", phone} , {withCredentials:true})
+  const handlePay = async () => {
+    if (isPaying) return;
+    const normalizedPhone = phone.replace(/[^0-9]/g, "");
+    if (!/^[0-9]{10}$/.test(normalizedPhone)) {
+      toast.error("Enter a valid 10-digit mobile number first");
+      return;
+    }
 
-          const { paymentSessionId } = res.data;
+    setIsPaying(true);
+    try {
+      const response = await axios.post(
+        ServerUrl + "/api/billing/order",
+        { plan: "pro", phone: normalizedPhone },
+        { withCredentials: true }
+      );
 
-          // 2. Initialize Cashfree SDK
-          const cashfree = await load({
-            mode: import.meta.env.VITE_CASHFREE_ENVIRONMENT || "sandbox",
-          });
+      const { paymentSessionId, environment } = response.data;
+      if (!paymentSessionId) throw new Error("The payment gateway did not return a checkout session.");
 
-          // 3. Open checkout
-          const result = await cashfree.checkout({
-            paymentSessionId,
-            redirectTarget: "_self",
-          });
+      const cashfree = await load({ mode: environment || "sandbox" });
+      const result = await cashfree.checkout({
+        paymentSessionId,
+        redirectTarget: "_self",
+      });
 
-          if (result.error) {
-            toast.error("Payment failed: " + result.error.message);
-          }
-          // If result.redirect, the page will redirect automatically
-          // Payment verification happens in the useEffect above when user returns
-
-        } catch (error) {
-            toast.error("Payment Failed")
-      console.log(error);
-        }
+      if (result?.error) {
+        toast.error(result.error.message || "Payment could not be started.");
+      } else if (!result?.redirect) {
+        toast("Complete the payment window to activate your plan.");
       }
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || "Payment could not be started.");
+    } finally {
+      setIsPaying(false);
+    }
+  };
 
   return (
     <div className='min-h-screen bg-[#f7f8fc] px-4 py-10'>
@@ -208,11 +212,11 @@ function Billing({ user, setUser }) {
             <button
             onClick={handlePay}
 
-             disabled={user?.plan === "pro"} className={`mt-8 h-14 w-full rounded-2xl font-semibold transition ${user?.plan === "pro"
+             disabled={user?.plan === "pro" || isPaying} className={`mt-8 h-14 w-full rounded-2xl font-semibold transition ${user?.plan === "pro"
                   ? "bg-emerald-200 text-black cursor-default"
                   : "bg-white text-[#081028] cursor-pointer"
                 }`}>
-                  {user?.plan === "pro" ? "Active Plan" : "Upgrade Now"}
+                  {user?.plan === "pro" ? "Active Plan" : isPaying ? "Opening secure checkout..." : "Upgrade Now"}
 
                 </button>
 
