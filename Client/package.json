@@ -3,17 +3,12 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "lint": "eslint .",
-    "preview": "vite preview"
-  },
+  "scripts": { "dev": "vite", "build": "vite build", "lint": "eslint .", "preview": "vite preview" },
   "dependencies": {
     "@cashfreepayments/cashfree-js": "^1.0.7",
+    "@supabase/supabase-js": "^2.57.0",
     "@tailwindcss/vite": "^4.3.0",
     "axios": "^1.16.0",
-    "firebase": "^12.13.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "react-hot-toast": "^2.6.0",
