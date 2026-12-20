@@ -1,5 +1,6 @@
 import { encrypt } from "../Configs/encryption.js";
 import { db, toSafeUser } from "../Configs/firebase.js";
+import { normalizeAllowedDomain } from "../Utils/domain.js";
 
 const textField = (value, maxLength) =>
   typeof value === "string" ? value.trim().slice(0, maxLength) : "";
@@ -35,6 +36,21 @@ export const saveAssistant = async (req, res) => {
       return res.status(400).json({ message: "Pages must be an array with no more than 25 entries" });
     }
 
+    const incomingDomains = body.allowedDomains === undefined
+      ? []
+      : body.allowedDomains;
+    if (!Array.isArray(incomingDomains) || incomingDomains.length > 20) {
+      return res.status(400).json({ message: "Add no more than 20 allowed website domains" });
+    }
+    const allowedDomains = [];
+    for (const value of incomingDomains) {
+      const domain = normalizeAllowedDomain(value);
+      if (!domain) {
+        return res.status(400).json({ message: "Enter valid domains only, such as example.com" });
+      }
+      if (!allowedDomains.includes(domain)) allowedDomains.push(domain);
+    }
+
     const pages = [];
     for (const page of body.pages) {
       const name = textField(page?.name, 60);
@@ -63,6 +79,7 @@ export const saveAssistant = async (req, res) => {
       tone,
       theme,
       pages,
+      allowedDomains,
       geminiStatus: doc.data().geminiApiKey ? doc.data().geminiStatus || "active" : "not_configured",
       isSetupComplete: true,
       updatedAt: new Date().toISOString(),
