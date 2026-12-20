@@ -7,54 +7,13 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: elliraai-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  dependency-refresh:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Refresh client dependency lockfile
-        run: |
-          npm install --no-audit --no-fund
-          npm audit fix --no-fund --no-progress || true
-          npm ci
-          npm run lint
-          npm run build
-          npm audit --json > audit.json || true
-          node -e 'const a=require("./audit.json"); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name + " | " + v.severity + " | direct=" + v.isDirect + " | fix=" + JSON.stringify(v.fixAvailable));'
-        working-directory: Client
-      - name: Refresh server dependency lockfile
-        run: |
-          npm install --no-audit --no-fund
-          npm audit fix --no-fund --no-progress || true
-          npm ci
-          find . -type f -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
-          npm audit --json > audit.json || true
-          node -e 'const a=require("./audit.json"); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name + " | " + v.severity + " | direct=" + v.isDirect + " | fix=" + JSON.stringify(v.fixAvailable));'
-        working-directory: Server
-      - name: Commit compatible dependency security updates
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Client/package.json Client/package-lock.json Server/package.json Server/package-lock.json
-          if git diff --cached --quiet; then
-            echo "No dependency lockfile changes to commit."
-          else
-            git commit -m "Security: refresh vulnerable dependency lockfiles"
-            git push origin "HEAD:${GITHUB_HEAD_REF}"
-          fi
-
   client:
     runs-on: ubuntu-latest
     steps:
@@ -64,26 +23,31 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: Client/package-lock.json
-      - run: npm install --no-audit --no-fund
-        working-directory: Client
       - run: npm ci
+        working-directory: Client
+      - name: Check dependency advisories
+        run: npm audit --audit-level=high
         working-directory: Client
       - run: npm run lint
         working-directory: Client
       - run: npm run build
         working-directory: Client
 
-  server-syntax:
+  server:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install server dependencies
-        run: npm install --no-audit --no-fund
-        working-directory: Server
+          cache: npm
+          cache-dependency-path: Server/package-lock.json
       - run: npm ci
+        working-directory: Server
+      - name: Check dependency advisories
+        run: npm audit --audit-level=high
+        working-directory: Server
+      - run: npm test
         working-directory: Server
       - name: Check server JavaScript syntax
         run: find Server -type f -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check
