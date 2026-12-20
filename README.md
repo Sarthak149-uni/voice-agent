@@ -9,7 +9,7 @@ ElliraAI is a full-stack assistant platform. A site owner signs in, configures a
 ## Product flow
 
 1. The owner signs in with Google through Firebase Authentication.
-2. The dashboard saves the assistant name, business context, response tone, visual theme, Gemini API key, optional allowed website hostnames, and site navigation pages.
+2. The dashboard saves the assistant name, business context, response tone, visual theme, Gemini API key, optional allowed website hostnames, voice/navigation preferences, and site navigation pages. The widget retains a small bounded conversation history for follow-up questions during the current page session.
 3. The backend encrypts the user's Gemini API key before saving it to Firestore.
 4. The owner copies the generated embed snippet into their website.
 5. The widget loads public assistant configuration, captures visitor speech with the browser Speech Recognition API, calls the ElliraAI API, and reads the response with Speech Synthesis.
@@ -169,7 +169,7 @@ Rotating `GEMINI_ENCRYPTION_KEY` makes existing encrypted Gemini keys unreadable
 
 ## Automated checks
 
-The GitHub Actions workflow runs reproducible npm installs, high-severity dependency audits, client lint/build, server JavaScript syntax checks, and Node smoke tests for Gemini-key encryption, Firebase Admin SDK imports, and Cashfree SDK methods.
+The GitHub Actions workflow runs reproducible npm installs, high-severity dependency audits, client lint/build, server JavaScript syntax checks, and 12 Node tests covering hostname allowlists, safe navigation paths, bounded conversation history, Gemini system-instruction payloads and provider errors, AES-GCM key encryption, Firebase Admin SDK imports, and Cashfree SDK methods.
 
 ## Verification still required
 
