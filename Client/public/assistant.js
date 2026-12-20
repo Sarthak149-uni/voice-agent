@@ -105,10 +105,14 @@
 
     // ── Toggle Popup ──
     let open = false;
+    let activeRecognition = null;
 
     const togglePopup = (forceState) => {
         open = typeof forceState === 'boolean' ? forceState : !open;
         popup.style.display = open ? "flex" : "none";
+        if (!open && activeRecognition) {
+            try { activeRecognition.stop(); } catch { /* recognition may already be idle */ }
+        }
     };
 
     button.onclick = () => togglePopup();
@@ -137,6 +141,8 @@
     const loadAssistant = async () => {
         if (!userId) {
             console.error("ElliraAI widget: missing data-user-id attribute.");
+            status.innerText = "Assistant setup is incomplete. Please contact the website owner.";
+            mic.disabled = true;
             return;
         }
         if (!API_URL) {
@@ -380,7 +386,6 @@
     // ── Speech Recognition ──
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let activeRecognition = null;
 
 
     if (SpeechRecognition) {
@@ -472,7 +477,7 @@
 
                 } catch (error) {
                     console.error("Assistant API Error:", error.message);
-                    speak("Unable to reach the AI server. Please try again.");
+                    speak(error.message || "Unable to reach the AI server. Please try again.");
 
                 }
             }, 300);
