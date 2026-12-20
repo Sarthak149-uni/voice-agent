@@ -35,6 +35,9 @@ jobs:
         env:
           VITE_SERVER_URL: https://api.example.invalid
           VITE_FIREBASE_API_KEY: ci-public-test-key
+      - name: Check embeddable widget JavaScript syntax
+        run: node --check public/assistant.js
+        working-directory: Client
 
   server:
     runs-on: ubuntu-latest
