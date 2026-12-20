@@ -341,18 +341,25 @@
 
 
     const speak = (text) => {
+        const spokenText = typeof text === "string" ? text : "I could not generate a response.";
+        if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+            aiText.innerText = spokenText;
+            status.innerText = "Response ready. Speech output is not supported in this browser.";
+            wave.style.opacity = "0";
+            return;
+        }
         // Cancel anything currently playing
         window.speechSynthesis.cancel();
         if (chromeWatchdog) { clearInterval(chromeWatchdog); chromeWatchdog = null; }
 
         // Show AI response
-        aiText.innerText = text;
+        aiText.innerText = spokenText;
         status.innerText = "AI Speaking...";
         wave.style.opacity = "1";
 
         // Queue sentence chunks
         isSpeaking = true;
-        speakQueue = splitIntoChunks(text);
+        speakQueue = splitIntoChunks(spokenText);
         speakNextChunk();
     };
 
