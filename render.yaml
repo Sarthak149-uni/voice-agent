@@ -34,6 +34,4 @@ services:
         sync: false
       - key: GEMINI_MODEL
         value: gemini-3.8-flash
-      - key: CASHFREE_API_VERSION
-        value: 2023-08-01
     healthCheckPath: /health
