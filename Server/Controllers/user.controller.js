@@ -1,18 +1,16 @@
 import { encrypt } from "../Configs/encryption.js";
 import { db, toSafeUser } from "../Configs/firebase.js";
 
+const textField = (value, maxLength) =>
+  typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+
 export const getCurrentUser = async (req, res) => {
   try {
     const doc = await db.collection("users").doc(req.userId).get();
-
     if (!doc.exists) {
-      return res
-        .status(404)
-        .json({ message: "Failed to get current user" });
+      return res.status(404).json({ message: "User not found" });
     }
-
-    const user = { id: doc.id, ...doc.data() };
-    return res.status(200).json(toSafeUser(user));
+    return res.status(200).json(toSafeUser({ id: doc.id, ...doc.data() }));
   } catch (error) {
     console.error("getCurrentUser error:", error.message);
     return res.status(500).json({ message: "Failed to fetch user data" });
@@ -21,84 +19,76 @@ export const getCurrentUser = async (req, res) => {
 
 export const saveAssistant = async (req, res) => {
   try {
-    const {
+    const body = req.body || {};
+    const assistantName = textField(body.assistantName, 50);
+    const businessName = textField(body.businessName, 120);
+    const businessType = textField(body.businessType, 80);
+    const businessDescription = textField(body.businessDescription, 2000);
+    const tone = ["friendly", "professional", "sales"].includes(body.tone) ? body.tone : "friendly";
+    const theme = ["dark", "light", "glass", "neon"].includes(body.theme) ? body.theme : "dark";
+
+    if (!assistantName || !businessName || !businessType || !businessDescription) {
+      return res.status(400).json({ message: "Complete all required business fields" });
+    }
+
+    if (!Array.isArray(body.pages) || body.pages.length > 25) {
+      return res.status(400).json({ message: "Pages must be an array with no more than 25 entries" });
+    }
+
+    const pages = [];
+    for (const page of body.pages) {
+      const name = textField(page?.name, 60);
+      const path = textField(page?.path, 300);
+      const keywords = Array.isArray(page?.keywords)
+        ? page.keywords.map((keyword) => textField(keyword, 40).toLowerCase()).filter(Boolean).slice(0, 20)
+        : [];
+
+      if (!name || !path || !path.startsWith("/") || path.startsWith("//") || path.includes("\\")) {
+        return res.status(400).json({ message: "Each page needs a name and a safe site-relative path" });
+      }
+      pages.push({ name, path, keywords });
+    }
+
+    const docRef = db.collection("users").doc(req.userId);
+    const doc = await docRef.get();
+    if (!doc.exists) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const updateData = {
       assistantName,
       businessName,
       businessType,
       businessDescription,
       tone,
       theme,
-      geminiApiKey,
       pages,
-    } = req.body;
-
-    // Validate required fields
-    if (!assistantName || !businessName || !businessType || !businessDescription) {
-      return res
-        .status(400)
-        .json({ message: "All business fields are required" });
-    }
-
-    // Validate field lengths
-    if (assistantName.length > 50) {
-      return res
-        .status(400)
-        .json({ message: "Assistant name must be under 50 characters" });
-    }
-
-    if (businessDescription.length > 2000) {
-      return res
-        .status(400)
-        .json({ message: "Business description must be under 2000 characters" });
-    }
-
-    const docRef = db.collection("users").doc(req.userId);
-    const doc = await docRef.get();
-
-    if (!doc.exists) {
-      return res
-        .status(404)
-        .json({ message: "Failed to get current user" });
-    }
-
-    // Build update object
-    const updateData = {
-      assistantName: assistantName.trim(),
-      businessName: businessName.trim(),
-      businessType: businessType.trim(),
-      businessDescription: businessDescription.trim(),
-      tone,
-      theme,
-      geminiStatus: "active",
-      pages: pages || [],
+      geminiStatus: doc.data().geminiApiKey ? doc.data().geminiStatus || "active" : "not_configured",
       isSetupComplete: true,
       updatedAt: new Date().toISOString(),
     };
 
-    // Encrypt and store the Gemini API key
-    if (geminiApiKey) {
-      try {
-        updateData.geminiApiKey = encrypt(geminiApiKey);
-      } catch {
-        // If encryption fails (key not configured), store as-is
-        updateData.geminiApiKey = geminiApiKey;
+    if (typeof body.geminiApiKey === "string" && body.geminiApiKey.trim()) {
+      if (body.geminiApiKey.trim().length > 256) {
+        return res.status(400).json({ message: "Gemini API key is too long" });
       }
+      try {
+        updateData.geminiApiKey = encrypt(body.geminiApiKey.trim());
+      } catch (error) {
+        console.error("Gemini key encryption is not configured:", error.message);
+        return res.status(503).json({ message: "Secure key storage is unavailable. Configure GEMINI_ENCRYPTION_KEY before saving an API key." });
+      }
+      updateData.geminiStatus = "active";
     }
 
     await docRef.update(updateData);
-
-    // Fetch updated doc for response
     const updatedDoc = await docRef.get();
-    const user = { id: updatedDoc.id, ...updatedDoc.data() };
-
     return res.status(200).json({
       message: "Assistant saved successfully",
-      user: toSafeUser(user),
+      user: toSafeUser({ id: updatedDoc.id, ...updatedDoc.data() }),
     });
   } catch (error) {
     console.error("saveAssistant error:", error.message);
-    return res
-      .status(500)
-      .json({ message: "Failed to save assistant" });
+    return res.status(500).json({ message: "Failed to save assistant" });
   }
 };
