@@ -35,6 +35,8 @@ function Builder({user , setUser}) {
   const [geminiApiKey , setGeminiApiKey] = useState(user?.geminiApiKey || "")
 
   const [pages, setPages] = useState(user?.pages || []);
+  const [allowedDomainsText, setAllowedDomainsText] = useState((user?.allowedDomains || []).join(", "));
+  const hasSavedGeminiApiKey = Boolean(user?.geminiConfigured);
 
   const [pageName, setPageName] = useState("");
 
@@ -80,8 +82,9 @@ function Builder({user , setUser}) {
         businessDescription,
         tone,
         theme,
-        geminiApiKey,
+        geminiApiKey: geminiApiKey.trim(),
         pages,
+        allowedDomains: allowedDomainsText.split(",").map((domain) => domain.trim()).filter(Boolean),
       }
 
       const res = await axios.post(ServerUrl + "/api/user/save-assistant" , data , {withCredentials:true})
@@ -122,7 +125,7 @@ function Builder({user , setUser}) {
 
 
 
-     const embedCode = `<script src="${CLIENT_URL}/assistant.js" data-api-url="${ServerUrl}" data-user-id="${user?.id}"></script>`;
+     const embedCode = `<script src="${CLIENT_URL}/assistant.js" data-api-url="${ServerUrl}" data-user-id="${user?.id}" defer></script>`;
 
   return (
     <div className='min-h-screen bg-[#f7f8fc] px-4 py-8'>
@@ -207,7 +210,7 @@ function Builder({user , setUser}) {
 
   Your Website Content
 
-  <script src="${CLIENT_URL}/assistant.js" data-user-id="${user?.id}"></script>
+  ${embedCode}
 
 </body>`}
                   </pre>
@@ -329,13 +332,13 @@ function Builder({user , setUser}) {
             </div>
 
             <input type="password" 
-            placeholder="AIza..."
+            placeholder={hasSavedGeminiApiKey ? "Leave blank to keep your saved Gemini API key" : "AIza..."}
             onChange={(e)=>setGeminiApiKey(e.target.value)}
             value={geminiApiKey}
             className="w-full border border-gray-200 rounded-2xl px-4 py-3" />
 
             <p className='text-xs text-gray-400 mt-3 leading-6'>
-               Your API key is securely stored and only used for generating AI responses.
+               Your API key is encrypted before storage. {hasSavedGeminiApiKey ? "Leave this field blank to keep the existing key, or enter a new key to replace it." : "Enter a Gemini API key to enable AI responses."}
             </p>
           </div>
 
@@ -394,7 +397,7 @@ function Builder({user , setUser}) {
         !businessName  ||
         !businessType ||
         !businessDescription ||
-        !geminiApiKey} className='w-full h-14 rounded-2xl bg-gradient-to-r from-purple-500 to-emerald-500 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed'>
+        (!geminiApiKey.trim() && !hasSavedGeminiApiKey)} className='w-full h-14 rounded-2xl bg-gradient-to-r from-purple-500 to-emerald-500 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed'>
             {
               loading ? "Saving..." : user.isSetupComplete ? "Update Assistant" : "Save Assistant"
             }
