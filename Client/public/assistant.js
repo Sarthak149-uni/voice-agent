@@ -1,4 +1,6 @@
 (function () {
+    if (window.__elliraAIWidgetLoaded) return;
+    window.__elliraAIWidgetLoaded = true;
 
     // ── Resolve base URLs from script tag ──
     const script = document.currentScript;
@@ -23,7 +25,7 @@
     popup.innerHTML = `
     <div class="ellira-overlay"></div>
 
-    <div class="ellira-content">
+    <div class="ellira-content" role="dialog" aria-label="ElliraAI voice assistant">
 
        <div class="ellira-top">
 
@@ -48,7 +50,7 @@
             </p>
 
 
-            <div class="ellira-status">
+            <div class="ellira-status" role="status" aria-live="polite">
                 Tap button to Speak
             </div>
 
@@ -74,7 +76,7 @@
 
         <div class="ellira-bottom">
             
-            <button class="ellira-mic">
+            <button class="ellira-mic" type="button" aria-label="Start voice conversation">
 
                <img 
                src="${BASE_URL}/mic.svg"
@@ -135,6 +137,10 @@
             console.error("ElliraAI widget: missing data-user-id attribute.");
             return;
         }
+        if (!API_URL) {
+            console.error("ElliraAI widget: add the data-api-url attribute with your deployed API URL.");
+            return;
+        }
         try {
             const res = await fetch(`${API_URL}/api/assistant/config/${userId}`);
 
@@ -144,9 +150,11 @@
 
             const data = await res.json();
 
-            if (data) {
+            if (data?.success && data.user) {
                 assistantConfig = data.user;
                 applyConfig();
+            } else {
+                throw new Error("Assistant configuration was not returned by the API.");
             }
 
         } catch (error) {
@@ -174,12 +182,14 @@
             document.createElement("br"),
             document.createTextNode("Ask anything about this website.")
         );
+        if (assistantConfig.enableVoice === false) {
+            mic.disabled = true;
+            mic.setAttribute("aria-label", "Voice conversations are disabled for this assistant");
+            status.innerText = "Voice conversations are currently disabled.";
+        }
 
 
     };
-
-    loadAssistant();
-
 
     // ── DOM Elements ──
 
@@ -208,7 +218,7 @@
             ".ellira-mic"
         );
 
-
+    loadAssistant();
 
     // ── Voice Selection ──
     // Pick the best available English voice. Prefer high-quality Google voices,
@@ -366,11 +376,13 @@
     // ── Speech Recognition ──
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let activeRecognition = null;
 
 
     if (SpeechRecognition) {
 
         const recognition = new SpeechRecognition();
+        activeRecognition = recognition;
 
         recognition.lang = "en-US";
 
@@ -381,7 +393,7 @@
 
         mic.onclick = () => {
             // Stop any ongoing speech before listening
-            window.speechSynthesis.cancel();
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
             if (chromeWatchdog) { clearInterval(chromeWatchdog); chromeWatchdog = null; }
 
             speakQueue = [];
@@ -429,11 +441,10 @@
                         })
                     });
 
+                    const data = await res.json().catch(() => ({}));
                     if (!res.ok) {
-                        throw new Error(`API error: ${res.status}`);
+                        throw new Error(data.message || `Assistant request failed (${res.status}).`);
                     }
-
-                    const data = await res.json();
 
                     if (data.success) {
 
@@ -450,8 +461,7 @@
                         }
 
                     } else {
-                        speak("Sorry, there was an error. Please check your plan.");
-
+                        speak(data.message || "The assistant could not answer that. Please try again.");
                     }
 
 
