@@ -132,7 +132,7 @@ Browser speech recognition and synthesis depend on browser support, microphone p
 ## Security controls in the current code
 
 - Google sign-in sends a Firebase ID token; the API verifies it with Firebase Admin before issuing its own HTTP-only session cookie.
-- JWT and Firebase Admin configuration fail closed when required secrets are absent.
+- JWT, Firebase Admin, and Gemini encryption configuration fail closed when required secrets are absent.
 - Gemini API keys are encrypted with AES-256-GCM and are never returned by user APIs.
 - Public widget configuration returns only the fields needed to render the widget.
 - Assistant messages and page navigation inputs are validated; navigation is restricted to site-relative paths.
