@@ -19,6 +19,7 @@ create table if not exists public.profiles (
   "requestLimit" integer not null default 200,
   "proExpiresAt" timestamptz,
   "isSetupComplete" boolean not null default false,
+  embed_token uuid unique default gen_random_uuid(),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
