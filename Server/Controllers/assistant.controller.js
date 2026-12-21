@@ -51,7 +51,7 @@ export const askAssistant = async (req, res) => {
     }
     let apiKey;
     try { apiKey = decrypt(user.geminiApiKey); } catch { apiKey = user.geminiApiKey; }
-    const knowledge = await retrieveKnowledge(userId,sanitizedMessage);
+    const knowledge = await retrieveKnowledge(user.id,sanitizedMessage);
     const context = knowledge.map((item,i)=>`[Knowledge source ${i+1}] ${item.content}`).join("\n\n");
     const prompt = `
 You are ${user.assistantName}, the voice assistant for ${user.businessName}.
@@ -80,7 +80,7 @@ Visitor question: ${sanitizedMessage}
       geminiStatus = result.geminiStatus;
     } catch (err) {
       if (err.geminiStatus) geminiStatus = err.geminiStatus;
-      await db.from("profiles").update({ geminiStatus, updated_at: new Date().toISOString() }).eq("id", userId);
+      await db.from("profiles").update({ geminiStatus, updated_at: new Date().toISOString() }).eq("id", user.id);
       return res.status(500).json({ success: false, message: "Assistant AI Error" });
     }
     const updateData = { geminiStatus, updated_at: new Date().toISOString() };
