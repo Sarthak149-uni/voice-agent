@@ -4,7 +4,7 @@ import { askAssistant, getAssistantConfig } from "../Controllers/assistant.contr
 
 const assistantRouter = express.Router()
 
-assistantRouter.get("/config/:userId" , getAssistantConfig)
+assistantRouter.get("/config/:embedToken", getAssistantConfig)
 assistantRouter.post("/ask",askAssistant)
 
 export default assistantRouter
