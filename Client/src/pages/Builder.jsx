@@ -356,7 +356,7 @@ function Builder({user , setUser}) {
             className="w-full border border-gray-200 rounded-2xl px-4 py-3" />
 
             <p className='text-xs text-gray-400 mt-3 leading-6'>
-               {${user?.geminiStatus === "active" ? "A Gemini key is already configured. Leave this blank to keep it, or paste a replacement." : "Your key is encrypted on the server and is never returned to the browser."}} Quick setup: open Google AI Studio → Create API key → copy it → paste it here → Save Assistant.
+               {user?.geminiStatus === "active" ? "A Gemini key is already configured. Leave this blank to keep it, or paste a replacement." : "Your key is encrypted on the server and is never returned to the browser."} Quick setup: open Google AI Studio → Create API key → copy it → paste it here → Save Assistant.
             </p>
           </div>
 
