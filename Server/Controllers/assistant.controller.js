@@ -4,8 +4,8 @@ import { db } from "../Configs/supabase.js";
 
 export const getAssistantConfig = async (req, res) => {
   try {
-    const { userId } = req.params;
-    const { data, error } = await db.from("profiles").select("id,name,assistantName,businessName,businessType,businessDescription,tone,theme,enableVoice,pages,enableNavigation,isSetupComplete").eq("id", userId).maybeSingle();
+    const { embedToken } = req.params;
+    const { data, error } = await db.from("profiles").select("id,name,assistantName,businessName,businessType,businessDescription,tone,theme,enableVoice,pages,enableNavigation,isSetupComplete").eq("embed_token", embedToken).maybeSingle();
     if (error) throw error;
     if (!data) return res.status(404).json({ message: "User not found" });
     return res.status(200).json({ message: "Assistant config", user: data });
@@ -25,17 +25,17 @@ const retrieveKnowledge = async (userId, question) => {
 
 export const askAssistant = async (req, res) => {
   try {
-    const { message, userId } = req.body;
-    if (!message || !userId) return res.status(400).json({ message: "Message and UserId are required" });
+    const { message, embedToken } = req.body;
+    if (!message || !embedToken) return res.status(400).json({ message: "Message and embed token are required" });
     const sanitizedMessage = String(message).trim().slice(0, 500);
     if (!sanitizedMessage) return res.status(400).json({ message: "Message cannot be empty" });
-    const { data: user, error } = await db.from("profiles").select("*").eq("id", userId).maybeSingle();
+    const { data: user, error } = await db.from("profiles").select("*").eq("embed_token", embedToken).maybeSingle();
     if (error) throw error;
     if (!user || !user.isSetupComplete) return res.status(404).json({ message: "Assistant not found" });
     if (!user.geminiApiKey) return res.status(400).json({ message: "Gemini API key is not configured" });
     if (user.plan === "free" && user.totalMessages >= user.requestLimit) return res.status(429).json({ message: "Free plan limit reached" });
     if (user.plan === "pro" && user.proExpiresAt && new Date(user.proExpiresAt) < new Date()) {
-      await db.from("profiles").update({ plan: "free", updated_at: new Date().toISOString() }).eq("id", userId);
+      await db.from("profiles").update({ plan: "free", updated_at: new Date().toISOString() }).eq("id", user.id);
       return res.status(400).json({ message: "Pro plan expired" });
     }
     const cleanMessage = sanitizedMessage.toLowerCase();
