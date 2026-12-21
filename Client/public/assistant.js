@@ -220,14 +220,17 @@
 
         // Priority order for natural-sounding English voices
         const preferred = [
+            "Google हिन्दी",
+            "Google Hindi",
             "Google US English",
             "Google UK English Female",
             "Google UK English Male",
+            "Microsoft Heera",
             "Microsoft Zira",
             "Microsoft David",
-            "Samantha",        // macOS
-            "Alex",            // macOS
-            "Daniel",          // macOS UK
+            "Samantha",
+            "Alex",
+            "Daniel",
         ];
 
         // Try preferred voices first
@@ -238,16 +241,12 @@
             if (v) { selectedVoice = v; return; }
         }
 
-        // Fallback: any en-US voice
-        const enUS = voices.find(
-            (v) => v.lang === "en-US"
-        );
-        if (enUS) { selectedVoice = enUS; return; }
+        // Prefer Indian English for the application's primary audience.
+        const enIN = voices.find((v) => v.lang === "en-IN");
+        if (enIN) { selectedVoice = enIN; return; }
 
-        // Fallback: any English voice
-        const en = voices.find(
-            (v) => v.lang && v.lang.startsWith("en")
-        );
+        // Fallback to another clear English voice.
+        const en = voices.find((v) => v.lang && v.lang.startsWith("en"));
         if (en) { selectedVoice = en; return; }
 
         // Last resort: first available voice
@@ -309,8 +308,8 @@
         // Use the selected English voice
         if (selectedVoice) utterance.voice = selectedVoice;
 
-        utterance.lang = "en-US";
-        utterance.rate = 0.95;    // Slightly slower for clarity
+        utterance.lang = selectedVoice?.lang || "en-IN";
+        utterance.rate = 0.92;    // Slightly slower for clearer pronunciation
         utterance.pitch = 1.0;
         utterance.volume = 1;
 
@@ -364,7 +363,7 @@
 
         const recognition = new SpeechRecognition();
 
-        recognition.lang = "en-US";
+        recognition.lang = "en-IN";
 
         recognition.continuous = false;
 

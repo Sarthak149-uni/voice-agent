@@ -125,7 +125,7 @@ function Builder({user , setUser}) {
      const embedCode = `<script src="${CLIENT_URL}/assistant.js" data-api-url="${ServerUrl}" data-user-id="${user?.id}"></script>`;
 
   return (
-    <div className='min-h-screen bg-[#f7f8fc] px-4 py-8'>
+    <div className='app-shell min-h-screen bg-[#070b18] px-4 py-8 text-slate-100'>
       <div className='max-w-4xl mx-auto'>
         <div className='mb-8'>
           <h2 className='text-3xl font-bold text-[#081028]'>

@@ -6,3 +6,14 @@ button,input,textarea,select{font:inherit}
 button{cursor:pointer}
 ::selection{background:rgba(139,92,246,.35);color:white}
 *{scrollbar-width:thin;scrollbar-color:#34345d #090f20}
+
+/* Consistent dark surfaces for existing dashboard forms and billing screens. */
+.app-shell .bg-white,.app-shell .bg-\\[\\#f7f8fc\\],.app-shell .bg-\\[\\#f8fafc\\]{background-color:#101a30!important;color:#e2e8f0}
+.app-shell [class~="text-[#081028]"]{color:#f1f5f9!important}
+.app-shell [class~="text-gray-700"],.app-shell [class~="text-gray-800"],.app-shell [class~="text-gray-600"]{color:#cbd5e1!important}
+.app-shell [class~="text-gray-500"],.app-shell [class~="text-gray-400"]{color:#94a3b8!important}
+.app-shell [class~="border-gray-100"],.app-shell [class~="border-gray-200"]{border-color:rgba(148,163,184,.18)!important}
+.app-shell input,.app-shell textarea,.app-shell select{background:#0a1224;color:#f1f5f9;border-color:rgba(148,163,184,.22)}
+.app-shell input::placeholder,.app-shell textarea::placeholder{color:#64748b}
+.app-shell .bg-amber-50{background:rgba(245,158,11,.09)!important;border-color:rgba(245,158,11,.2)!important}
+.app-shell .text-amber-900,.app-shell .text-amber-700{color:#fcd34d!important}
