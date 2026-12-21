@@ -2,7 +2,7 @@
 
     // ── Resolve base URLs from script tag ──
     const script = document.currentScript;
-    const userId = script?.dataset?.userId;
+    const embedToken = script?.dataset?.embedToken;
     const BASE_URL = new URL(script.src).origin;
     const API_URL = script?.dataset?.apiUrl || BASE_URL.replace(/:\d+$/, ':8000');
 
@@ -132,8 +132,9 @@
     // ── Load Assistant Config ──
     const loadAssistant = async () => {
         try {
-            const res = await fetch(`${API_URL}/api/assistant/config/${userId}`);
+            const res = await fetch(`${API_URL}/api/assistant/config/${embedToken}`);
 
+            if (!embedToken) throw new Error("Missing embed token on script tag");
             if (!res.ok) {
                 throw new Error(`Config fetch failed: ${res.status}`);
             }
@@ -410,7 +411,7 @@
                         },
                         body: JSON.stringify({
                             message: text,
-                            userId
+                            embedToken
                         })
                     });
 
