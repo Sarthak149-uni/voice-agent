@@ -1,1 +1,8 @@
 @import "tailwindcss";
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:dark;font-synthesis:none;text-rendering:optimizeLegibility}
+html{scroll-behavior:smooth;background:#070b18}
+body{margin:0;min-width:320px;min-height:100vh;background:#070b18;color:#e2e8f0}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+::selection{background:rgba(139,92,246,.35);color:white}
+*{scrollbar-width:thin;scrollbar-color:#34345d #090f20}

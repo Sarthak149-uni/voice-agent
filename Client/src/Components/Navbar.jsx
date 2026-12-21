@@ -1,34 +1,13 @@
-import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import logo from "../assets/logo.png"
-import { FiLogOut, FiMenu, FiX } from "react-icons/fi";
-import { supabase } from '../utils/supabase';
-import toast from 'react-hot-toast';
-
-function Navbar({user}) {
-  const navigate = useNavigate()
-  const [menuOpen,setMenuOpen] = useState(false)
-
-  const handleLogout = async () => {
-    const { error } = await supabase.auth.signOut()
-    if (error) { toast.error("Logout failed"); console.error(error); return }
-    toast.success("Logged out successfully")
-    navigate("/login")
-  }
-  const initial = user?.name?.charAt(0)?.toUpperCase() || "U"
-  return (
-    <div className='sticky top-0 z-50 backdrop-blur-xl bg-white/80 border-b border-orange-100'>
-      <div className='max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between'>
-        <div onClick={()=>navigate("/")} className='flex items-center gap-2.5 cursor-pointer'><img src={logo} alt="logo" className='h-9 w-auto object-contain' /><h1 className='font-bold text-xl text-gray-700 leading-none'>Ellira{" "}<span className='text-transparent bg-clip-text bg-gradient-to-r from-purple-500 to-emerald-500'>AI</span></h1></div>
-        {user && <div className='hidden md:flex items-center gap-3'>
-          <button onClick={()=>navigate("/builder")} className='px-4 py-2 rounded-xl bg-gradient-to-r from-purple-500 to-emerald-500 text-white text-sm font-medium shadow-md'>Builder</button>
-          <button onClick={()=>navigate("/billing")} className='px-4 py-2 rounded-xl border border-orange-100 bg-white text-gray-700 text-sm font-medium'>Billing</button>
-          <div className='flex items-center gap-3 px-4 py-2 rounded-2xl bg-white border border-orange-100 shadow-sm'><div className='w-8 h-8 rounded-full bg-gradient-to-r from-purple-500 to-emerald-500 flex items-center justify-center'><span className='text-white text-sm font-bold'>{initial}</span></div><div className='max-w-[140px]'><p className='text-sm font-semibold text-gray-800 truncate'>{user.name}</p><p className='text-xs text-gray-400 truncate'>{user.email}</p></div><button onClick={handleLogout} className='ml-1 text-gray-400 hover:text-red-500'><FiLogOut size={18}/></button></div>
-        </div>}
-        {user && <button onClick={()=>setMenuOpen(!menuOpen)} className='md:hidden text-gray-600'>{menuOpen ? <FiX size={22}/> : <FiMenu size={22}/>}</button>}
-      </div>
-      {menuOpen && <div className='md:hidden px-4 pb-4'><div className='bg-white rounded-2xl border border-orange-100 shadow-lg p-4'><div className='flex items-center gap-3 pb-4 border-b border-orange-100'><div className='w-8 h-8 rounded-full bg-gradient-to-r from-purple-500 to-emerald-500 flex items-center justify-center'><span className='text-white text-sm font-bold'>{initial}</span></div><div className='flex-1 overflow-hidden'><p className='text-sm font-semibold text-gray-800 truncate'>{user.name}</p><p className='text-xs text-gray-400 truncate'>{user.email}</p></div></div><div className='flex flex-col gap-3 mt-4'><button className='w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-500 to-emerald-500 text-white text-sm font-medium' onClick={()=>{navigate("/builder");setMenuOpen(false)}}>Builder</button><button className='w-full py-2.5 rounded-xl border border-orange-100 bg-white text-gray-700 text-sm font-medium' onClick={()=>{navigate("/billing");setMenuOpen(false)}}>Billing</button></div><button onClick={()=>{setMenuOpen(false);handleLogout()}} className='mt-4 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-red-50 text-red-500 text-sm font-medium'><FiLogOut size={16}/> LogOut</button></div></div>}
-    </div>
-  )
+import React,{useState} from "react";
+import {useNavigate} from "react-router-dom";
+import logo from "../assets/logo.png";
+import {FiDatabase,FiLogOut,FiMenu,FiX} from "react-icons/fi";
+import {supabase} from "../utils/supabase";
+import toast from "react-hot-toast";
+export default function Navbar({user}){
+ const navigate=useNavigate();const [open,setOpen]=useState(false);
+ const logout=async()=>{const {error}=await supabase.auth.signOut();if(error){toast.error("Logout failed");return;}navigate("/login");toast.success("Logged out");};
+ const nav=(path)=>{navigate(path);setOpen(false);};
+ const initial=user?.name?.charAt(0)?.toUpperCase()||"U";
+ return <header className="sticky top-0 z-50 border-b border-white/10 bg-[#080d1c]/85 text-slate-100 shadow-[0_8px_35px_rgba(0,0,0,.2)] backdrop-blur-2xl"><div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6"><button onClick={()=>nav("/")} className="flex items-center gap-3"><img src={logo} alt="Ellira AI" className="h-9 w-9 rounded-lg"/><span className="text-lg font-bold">Ellira <span className="bg-gradient-to-r from-violet-400 to-cyan-300 bg-clip-text text-transparent">AI</span></span></button>{user&&<nav className="hidden items-center gap-2 md:flex"><button onClick={()=>nav("/")} className="rounded-xl px-4 py-2 text-sm text-slate-300 hover:bg-white/5">Overview</button><button onClick={()=>nav("/builder")} className="rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 px-4 py-2 text-sm font-semibold text-white">Builder</button><button onClick={()=>nav("/knowledge")} className="flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-white/5"><FiDatabase/> Knowledge</button><button onClick={()=>nav("/billing")} className="rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-white/5">Billing</button><div className="ml-2 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[.04] px-3 py-2"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-cyan-400 text-sm font-bold">{initial}</span><span className="max-w-36"><span className="block truncate text-sm font-semibold">{user.name}</span><span className="block truncate text-xs text-slate-500">{user.email}</span></span><button onClick={logout} title="Sign out" className="text-slate-400 hover:text-rose-300"><FiLogOut/></button></div></nav>}<button className="text-slate-300 md:hidden" onClick={()=>setOpen(!open)}>{open?<FiX size={23}/>:<FiMenu size={23}/>}</button></div>{open&&user&&<div className="border-t border-white/10 bg-[#0b1224] p-4 md:hidden"><div className="mb-3 text-sm text-slate-400">{user.name} · {user.email}</div>{[["Overview","/"],["Builder","/builder"],["Knowledge base","/knowledge"],["Billing","/billing"]].map(([t,p])=><button key={p} onClick={()=>nav(p)} className="block w-full rounded-xl px-3 py-3 text-left text-sm text-slate-200 hover:bg-white/5">{t}</button>)}<button onClick={logout} className="mt-2 w-full rounded-xl bg-rose-500/10 px-3 py-3 text-left text-sm text-rose-300">Sign out</button></div>}</header>;
 }
-export default Navbar
