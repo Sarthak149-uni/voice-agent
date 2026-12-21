@@ -32,10 +32,10 @@ export const getCurrentUser = async (req, res) => {
       const profile = defaultProfile(req.authUser);
       const { data: created, error: insertError } = await db.from("profiles").insert(profile).select("*").single();
       if (insertError) throw insertError;
-      return res.status(200).json(toSafeUser(created));
+      return res.status(200).json({ ...toSafeUser(created), isAdmin: req.userId === process.env.ADMIN_USER_ID });
     }
 
-    return res.status(200).json(toSafeUser(data));
+    return res.status(200).json({ ...toSafeUser(data), isAdmin: req.userId === process.env.ADMIN_USER_ID });
   } catch (error) {
     console.error("getCurrentUser error:", error.message);
     return res.status(500).json({ message: "Failed to fetch user data" });
@@ -46,6 +46,7 @@ export const saveAssistant = async (req, res) => {
   try {
     const {
       assistantName, businessName, businessType, businessDescription,
+      businessWebsite, businessContactEmail, businessContactPhone,
       tone, theme, geminiApiKey, pages,
     } = req.body;
 
@@ -60,6 +61,9 @@ export const saveAssistant = async (req, res) => {
       businessName: businessName.trim(),
       businessType: businessType.trim(),
       businessDescription: businessDescription.trim(),
+      businessWebsite: String(businessWebsite || "").trim().slice(0, 500),
+      businessContactEmail: String(businessContactEmail || "").trim().slice(0, 254),
+      businessContactPhone: String(businessContactPhone || "").trim().slice(0, 50),
       tone: tone || "friendly",
       theme: theme || "dark",
       pages: Array.isArray(pages) ? pages : [],

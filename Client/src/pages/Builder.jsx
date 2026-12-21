@@ -28,6 +28,9 @@ function Builder({user , setUser}) {
   const [businessType , setBusinessType] = useState(user?.businessType || "")
 
   const [businessDescription , setBusinessDescription] = useState(user?.businessDescription || "")
+  const [businessWebsite, setBusinessWebsite] = useState(user?.businessWebsite || "https://sentroxai.com")
+  const [businessContactEmail, setBusinessContactEmail] = useState(user?.businessContactEmail || "founder.sentrox@gmail.com")
+  const [businessContactPhone, setBusinessContactPhone] = useState(user?.businessContactPhone || "")
 
   const [theme,setTheme] = useState(user?.theme || "dark")
   const [tone,setTone] = useState(user?.tone || "friendly")
@@ -78,6 +81,9 @@ function Builder({user , setUser}) {
         businessName,
         businessType,
         businessDescription,
+        businessWebsite,
+        businessContactEmail,
+        businessContactPhone,
         tone,
         theme,
         geminiApiKey,
@@ -257,6 +263,10 @@ function Builder({user , setUser}) {
               placeholder="Business Type"
               className="w-full border border-gray-200 rounded-2xl px-4 py-3" />
 
+              <input type="url" value={businessWebsite} onChange={(e)=>setBusinessWebsite(e.target.value)} placeholder="Official website (https://…)" className="w-full border border-gray-200 rounded-2xl px-4 py-3" />
+              <input type="email" value={businessContactEmail} onChange={(e)=>setBusinessContactEmail(e.target.value)} placeholder="Public business contact email" className="w-full border border-gray-200 rounded-2xl px-4 py-3" />
+              <input type="tel" value={businessContactPhone} onChange={(e)=>setBusinessContactPhone(e.target.value)} placeholder="Public phone (optional)" className="w-full border border-gray-200 rounded-2xl px-4 py-3" />
+
               <textarea type="text" 
               rows={4}
               onChange={(e)=>setBusinessDescription(e.target.value)}
@@ -266,6 +276,17 @@ function Builder({user , setUser}) {
 
 
             </div>
+          </div>
+
+          <div className='rounded-3xl border border-cyan-400/20 bg-gradient-to-br from-[#111d35] to-[#0c1428] p-6 shadow-xl'>
+            <h2 className="text-lg font-semibold text-white">How does your assistant learn about your company?</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-400">It starts with your business details, then uses relevant text extracted from uploaded company documents. You control which documents are included.</p>
+            {user?.isAdmin && <button type="button" onClick={()=>window.location.assign("/knowledge")} className="mt-4 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 px-4 py-3 text-sm font-semibold text-white">Manage private company documents ↗</button>}
+            <ol className="mt-4 grid gap-3 text-sm text-slate-300 sm:grid-cols-3">
+              <li className="rounded-xl border border-white/10 bg-white/[.03] p-3"><b className="text-cyan-200">1. Add details</b><p className="mt-1 text-slate-400">Name, services, website and contact details.</p></li>
+              <li className="rounded-xl border border-white/10 bg-white/[.03] p-3"><b className="text-cyan-200">2. Upload files</b><p className="mt-1 text-slate-400">PDF, Word, Excel, CSV, JSON or text documents.</p></li>
+              <li className="rounded-xl border border-white/10 bg-white/[.03] p-3"><b className="text-cyan-200">3. Ask and verify</b><p className="mt-1 text-slate-400">Gemini uses matching document passages and avoids inventing missing facts.</p></li>
+            </ol>
           </div>
 
           <div className='bg-white rounded-3xl border border-gray-100 shadow-sm p-6'>
@@ -316,7 +337,7 @@ function Builder({user , setUser}) {
                   Gemini API KEY
                 </h2>
                 <p className='text-sm text-gray-400 mt-1'>
-                  Add your Gemini API key to power your assistant
+                  Create a free Gemini API key in Google AI Studio, then paste it here.
                 </p>
               </div>
 
@@ -324,7 +345,7 @@ function Builder({user , setUser}) {
               target='_blank'
               rel='noopener noreferrer'
               className='px-4 py-2 rounded-xl bg-gradient-to-r from-purple-500 to-emerald-500 text-white text-sm font-medium hover:scale-[1.02] transition-all cursor-pointer'>
-                Get API KEY
+                Get free Gemini API key
               </a>
             </div>
 
@@ -335,7 +356,7 @@ function Builder({user , setUser}) {
             className="w-full border border-gray-200 rounded-2xl px-4 py-3" />
 
             <p className='text-xs text-gray-400 mt-3 leading-6'>
-               Your API key is securely stored and only used for generating AI responses.
+               {${user?.geminiStatus === "active" ? "A Gemini key is already configured. Leave this blank to keep it, or paste a replacement." : "Your key is encrypted on the server and is never returned to the browser."}} Quick setup: open Google AI Studio → Create API key → copy it → paste it here → Save Assistant.
             </p>
           </div>
 

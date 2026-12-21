@@ -57,6 +57,9 @@ export const askAssistant = async (req, res) => {
 You are ${user.assistantName}, the voice assistant for ${user.businessName}.
 Business type: ${user.businessType}
 Business description: ${user.businessDescription}
+Official website: ${user.businessWebsite || "Not provided"}
+Public business contact email: ${user.businessContactEmail || "Not provided"}
+Public business phone: ${user.businessContactPhone || "Not provided"}
 Tone: ${user.tone}
 Verified business knowledge retrieved from the owner's uploaded documents:
 ${context || "No matching uploaded document passages were found for this question."}
