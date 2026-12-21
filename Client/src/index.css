@@ -8,7 +8,7 @@ button{cursor:pointer}
 *{scrollbar-width:thin;scrollbar-color:#34345d #090f20}
 
 /* Consistent dark surfaces for existing dashboard forms and billing screens. */
-.app-shell .bg-white,.app-shell .bg-\\[\\#f7f8fc\\],.app-shell .bg-\\[\\#f8fafc\\]{background-color:#101a30!important;color:#e2e8f0}
+.app-shell .bg-white,.app-shell [class~="bg-[#f7f8fc]"],.app-shell [class~="bg-[#f8fafc]"]{background-color:#101a30!important;color:#e2e8f0}
 .app-shell [class~="text-[#081028]"]{color:#f1f5f9!important}
 .app-shell [class~="text-gray-700"],.app-shell [class~="text-gray-800"],.app-shell [class~="text-gray-600"]{color:#cbd5e1!important}
 .app-shell [class~="text-gray-500"],.app-shell [class~="text-gray-400"]{color:#94a3b8!important}
