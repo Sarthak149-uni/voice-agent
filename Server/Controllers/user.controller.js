@@ -76,7 +76,7 @@ export const saveAssistant = async (req, res) => {
     const { data, error } = await db.from("profiles").update(updateData).eq("id", req.userId).select("*").single();
     if (error) throw error;
 
-    return res.status(200).json({ message: "Assistant saved successfully", user: toSafeUser(data) });
+    return res.status(200).json({ message: "Assistant saved successfully", user: { ...toSafeUser(data), isAdmin: req.userId === process.env.ADMIN_USER_ID } });
   } catch (error) {
     console.error("saveAssistant error:", error.message);
     return res.status(500).json({ message: "Failed to save assistant" });
