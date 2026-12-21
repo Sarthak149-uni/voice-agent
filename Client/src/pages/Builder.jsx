@@ -1,6 +1,6 @@
 import axios from 'axios';
-import React, { useState } from 'react'
-import { FiCopy, FiPlus, FiTrash2 } from 'react-icons/fi';
+import React, { useEffect, useState } from 'react'
+import { FiCopy, FiPlus, FiTrash2, FiFileText, FiUploadCloud } from 'react-icons/fi';
 import { CLIENT_URL, ServerUrl } from '../App';
 import toast from 'react-hot-toast';
 
@@ -45,7 +45,41 @@ function Builder({user , setUser}) {
 
   const [pageKeywords, setPageKeywords] = useState("");
 
+
   const [loading,setLoading]= useState(false)
+  const [companyDocuments,setCompanyDocuments]=useState([])
+  const [companyFile,setCompanyFile]=useState(null)
+  const [uploadingDocument,setUploadingDocument]=useState(false)
+
+  const loadCompanyDocuments=async()=>{
+    try{
+      const response=await axios.get(ServerUrl+"/api/knowledge/documents",{withCredentials:true})
+      setCompanyDocuments(response.data.documents||[])
+    }catch(error){console.error("Could not load company documents",error)}
+  }
+  useEffect(()=>{loadCompanyDocuments()},[])
+  const uploadCompanyDocument=async()=>{
+    if(!companyFile)return toast.error("Choose a company document first")
+    const formData=new FormData()
+    formData.append("file",companyFile)
+    setUploadingDocument(true)
+    try{
+      const response=await axios.post(ServerUrl+"/api/knowledge/documents",formData,{withCredentials:true,headers:{"Content-Type":"multipart/form-data"}})
+      toast.success(response.data.message||"Company document indexed")
+      setCompanyFile(null)
+      const picker=document.getElementById("builder-company-document")
+      if(picker)picker.value=""
+      await loadCompanyDocuments()
+    }catch(error){toast.error(error.response?.data?.message||"Document upload failed")}
+    finally{setUploadingDocument(false)}
+  }
+  const deleteCompanyDocument=async(id)=>{
+    try{
+      await axios.delete(ServerUrl+"/api/knowledge/documents/"+id,{withCredentials:true})
+      setCompanyDocuments(items=>items.filter(item=>item.id!==id))
+      toast.success("Document removed from your assistant knowledge")
+    }catch(error){toast.error(error.response?.data?.message||"Could not delete document")}
+  }
 
   const addPage = ()=>{
     if(!pageName || !pagePath) return;
@@ -278,16 +312,23 @@ function Builder({user , setUser}) {
             </div>
           </div>
 
-          <div className='rounded-3xl border border-cyan-400/20 bg-gradient-to-br from-[#111d35] to-[#0c1428] p-6 shadow-xl'>
-            <h2 className="text-lg font-semibold text-white">How does your assistant learn about your company?</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-400">It starts with your business details, then uses relevant text extracted from uploaded company documents. You control which documents are included.</p>
-            {user?.isAdmin && <button type="button" onClick={()=>window.location.assign("/knowledge")} className="mt-4 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 px-4 py-3 text-sm font-semibold text-white">Manage private company documents ↗</button>}
-            <ol className="mt-4 grid gap-3 text-sm text-slate-300 sm:grid-cols-3">
-              <li className="rounded-xl border border-white/10 bg-white/[.03] p-3"><b className="text-cyan-200">1. Add details</b><p className="mt-1 text-slate-400">Name, services, website and contact details.</p></li>
-              <li className="rounded-xl border border-white/10 bg-white/[.03] p-3"><b className="text-cyan-200">2. Upload files</b><p className="mt-1 text-slate-400">PDF, Word, Excel, CSV, JSON or text documents.</p></li>
-              <li className="rounded-xl border border-white/10 bg-white/[.03] p-3"><b className="text-cyan-200">3. Ask and verify</b><p className="mt-1 text-slate-400">Gemini uses matching document passages and avoids inventing missing facts.</p></li>
-            </ol>
-          </div>
+
+          <section className='rounded-3xl border border-cyan-400/20 bg-gradient-to-br from-[#111d35] to-[#0c1428] p-6 shadow-xl'>
+            <div className='flex flex-wrap items-start justify-between gap-4'>
+              <div><p className='text-xs font-semibold uppercase tracking-[.2em] text-cyan-300'>Assistant training</p><h2 className='mt-2 text-xl font-semibold text-white'>Teach your assistant about your company</h2><p className='mt-2 max-w-2xl text-sm leading-6 text-slate-400'>Upload your company profile, service catalogue, FAQs, policies, product sheets or other business documents. Your assistant uses this information to answer visitors with company-specific details.</p></div>
+              <div className='rounded-2xl border border-cyan-300/20 bg-cyan-300/10 p-3 text-cyan-200'><FiUploadCloud size={25}/></div>
+            </div>
+            <div className='mt-5 rounded-2xl border border-white/10 bg-[#080f20]/80 p-4'>
+              <label htmlFor='builder-company-document' className='mb-2 block text-sm font-semibold text-slate-200'>Upload company knowledge document</label>
+              <p className='mb-3 text-xs leading-5 text-slate-400'>PDF, Word (DOCX), Excel (XLS/XLSX), CSV, JSON, TXT and Markdown · maximum 8 MB per file.</p>
+              <div className='flex flex-col gap-3 sm:flex-row'><input id='builder-company-document' type='file' accept='.pdf,.docx,.xlsx,.xls,.csv,.json,.txt,.md' onChange={event=>setCompanyFile(event.target.files?.[0]||null)} className='min-w-0 flex-1 rounded-xl border border-white/10 bg-[#0c1428] p-3 text-sm text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-violet-500/20 file:px-3 file:py-2 file:text-violet-200'/><button type='button' onClick={uploadCompanyDocument} disabled={!companyFile||uploadingDocument} className='inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50'>{uploadingDocument?'Processing…':<><FiUploadCloud/> Upload and train</>}</button></div>
+              <p className='mt-3 text-xs text-slate-500'>Files are parsed into searchable passages. Each account can only view and manage its own uploaded documents. Scanned PDFs need OCR before upload.</p>
+            </div>
+            <div className='mt-5'><div className='mb-3 flex items-center justify-between gap-3'><h3 className='font-semibold text-white'>Your assistant's knowledge files</h3><span className='rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3 py-1 text-xs text-cyan-200'>{companyDocuments.length} files</span></div>
+              {companyDocuments.length===0?<div className='rounded-2xl border border-dashed border-white/15 px-4 py-7 text-center'><FiFileText className='mx-auto text-2xl text-slate-500'/><p className='mt-2 text-sm text-slate-300'>No company documents uploaded yet</p><p className='mt-1 text-xs text-slate-500'>Add a company PDF or document to give your assistant reliable business knowledge.</p></div>:<div className='space-y-2'>{companyDocuments.map(document=><div key={document.id} className='flex items-center gap-3 rounded-xl border border-white/10 bg-white/[.03] p-3'><FiFileText className='shrink-0 text-cyan-300'/><div className='min-w-0 flex-1'><p className='truncate text-sm font-medium text-slate-200'>{document.filename}</p><p className='text-xs text-slate-500'>{document.chunk_count||0} searchable passages · {new Date(document.created_at).toLocaleDateString()}</p></div><button type='button' onClick={()=>deleteCompanyDocument(document.id)} aria-label={'Remove '+document.filename} className='rounded-lg p-2 text-slate-400 hover:bg-red-400/10 hover:text-red-300'><FiTrash2/></button></div>)}</div>}
+            </div>
+            <div className='mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4'><p className='text-xs text-slate-400'>Your files are private to your account and are not shared with other customers.</p><button type='button' onClick={()=>window.location.assign("/knowledge")} className='text-sm font-semibold text-cyan-300 hover:text-cyan-200'>Open full knowledge workspace ↗</button></div>
+          </section>
 
           <div className='bg-white rounded-3xl border border-gray-100 shadow-sm p-6'>
             <h2 className='text-lg font-semibold mb-5'>
