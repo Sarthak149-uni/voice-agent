@@ -50,6 +50,7 @@ function Builder({user , setUser}) {
   const [companyDocuments,setCompanyDocuments]=useState([])
   const [companyFile,setCompanyFile]=useState(null)
   const [uploadingDocument,setUploadingDocument]=useState(false)
+  const [embedToken,setEmbedToken]=useState("")
 
   const loadCompanyDocuments=async()=>{
     try{
@@ -57,7 +58,7 @@ function Builder({user , setUser}) {
       setCompanyDocuments(response.data.documents||[])
     }catch(error){console.error("Could not load company documents",error)}
   }
-  useEffect(()=>{loadCompanyDocuments()},[])
+  useEffect(()=>{loadCompanyDocuments();axios.get(ServerUrl+"/api/user/embed-token").then(response=>setEmbedToken(response.data.embedToken)).catch(error=>console.error("Could not load embed token",error))},[])
   const uploadCompanyDocument=async()=>{
     if(!companyFile)return toast.error("Choose a company document first")
     const formData=new FormData()
@@ -162,7 +163,7 @@ function Builder({user , setUser}) {
 
 
 
-     const embedCode = `<script src="${CLIENT_URL}/assistant.js" data-api-url="${ServerUrl}" data-user-id="${user?.id}"></script>`;
+     const embedCode = `<script src="${CLIENT_URL}/assistant.js" data-api-url="${ServerUrl}" data-embed-token="${embedToken}"></script>`;
 
   return (
     <div className='app-shell min-h-screen bg-[#070b18] px-4 py-8 text-slate-100'>
@@ -247,7 +248,7 @@ function Builder({user , setUser}) {
 
   Your Website Content
 
-  <script src="${CLIENT_URL}/assistant.js" data-user-id="${user?.id}"></script>
+  <script src="${CLIENT_URL}/assistant.js" data-api-url="${ServerUrl}" data-embed-token="${embedToken}"></script>
 
 </body>`}
                   </pre>
