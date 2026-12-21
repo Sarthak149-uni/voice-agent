@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { encrypt } from "../Configs/encryption.js";
 import { db, toSafeUser } from "../Configs/supabase.js";
 
@@ -80,5 +81,21 @@ export const saveAssistant = async (req, res) => {
   } catch (error) {
     console.error("saveAssistant error:", error.message);
     return res.status(500).json({ message: "Failed to save assistant" });
+  }
+};
+
+export const getEmbedToken = async (req, res) => {
+  try {
+    const { data: profile, error } = await db.from("profiles").select("embed_token").eq("id", req.userId).maybeSingle();
+    if (error) throw error;
+    if (!profile) return res.status(404).json({ message: "Profile not found" });
+    if (profile.embed_token) return res.json({ embedToken: profile.embed_token });
+    const token = randomUUID();
+    const { data, error: updateError } = await db.from("profiles").update({ embed_token: token, updated_at: new Date().toISOString() }).eq("id", req.userId).select("embed_token").single();
+    if (updateError) throw updateError;
+    return res.json({ embedToken: data.embed_token });
+  } catch (error) {
+    console.error("Embed token error:", error.message);
+    return res.status(500).json({ message: "Could not prepare your embed code" });
   }
 };
